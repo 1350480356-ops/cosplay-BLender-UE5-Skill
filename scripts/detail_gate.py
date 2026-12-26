@@ -1,11 +1,12 @@
 """Require 16 independently rendered camera regions and explicit per-subject review.
-Only verifies evidence, geometry of the grid, and human/assistant judgements.
-No image metric auto-awards a score. Uses standard-library Python 3.11+.
+Checks image evidence, grid geometry and independently signed observations.
+No image metric auto-awards a score. Requires Python 3.11+ and system OpenSSH for signature verification.
 """
 from pathlib import Path, PureWindowsPath
 import argparse,hashlib,json,math,re,sys,struct
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import verify_dual
+import blind
 
 GRID=tuple(r+str(c) for r in 'ABCD' for c in range(1,5))
 FIELDS=('placement','geometry','surface','wear')
@@ -162,6 +163,11 @@ def verify(folder,scene=None,frame=None,*,archive=False):
     conditions=j.get('minimum')
     require(type(conditions)in (int,float) and THRESHOLD<=conditions<=10,'The per-item floor is at least 9')
     errors=[]
+    auth=blind.inspect(j,folder,'detail')
+    if not auth['passed']:
+        errors.append(auth['reason'])
+        errors.extend(auth.get('errors',[]))
+    conditions=max(conditions,auth.get('threshold',9))
     if not isinstance(j.get('limits'),str) or not j['limits'].strip():
         errors.append('Specify the inspection limits or scope')
     if j.get('parts_reviewed') is not True or not isinstance(j.get('inventory_note'),str) or not j['inventory_note'].strip():
@@ -204,7 +210,10 @@ def verify(folder,scene=None,frame=None,*,archive=False):
             else:valid.append(min(row[k]for k in FIELDS))
         lows[label]=min(valid,default=None)
         grades[label]=len(valid)
-    return dict(schema='cos-gate-1',passed=not errors,threshold=conditions,passed_count=grades,
+    if not auth['verified']:
+        grades=dict(zones=0,items=0)
+        lows=dict(zones=None,items=None)
+    return dict(schema='cos-gate-1',blind=auth,passed=not errors,threshold=conditions,passed_count=grades,
                 minimum_passed=lows,objects=len(expected),errors=errors,scene_sha256=capture['source_sha256'],
                 dimensions=list(FIELDS),wear_required=True,
                 capture_sha256=j['capture_sha256'],inventory_sha256=j['inventory_sha256'],
@@ -241,6 +250,7 @@ def page(folder,result,before=None):
 
 def admit(folder,scene,frame=None):
     result=verify(folder,scene,frame)
+    require(result['blind']['verified'] and result['blind']['passed'],'BLIND_PENDING '+result['blind']['reason'])
     require(result['passed'],'Detail review pending or below threshold: '+str(result['errors'][:3]))
     prior=load(safe(folder.resolve(),'check.json'))
     require(prior.pop('html_sha256',None)==hashfile(safe(folder.resolve(),'detail.html')),

@@ -6,6 +6,14 @@
 
 The workflow covers camera matching, scene assembly, material wear, Cycles lighting, optional UE5 retakes, and an offline review page. Most of the field guides and the review interface are in Simplified Chinese.
 
+## Independent review in v1.1
+
+Use a fresh, isolated visual agent who did not build the scene. Give that agent only the anonymous packet. It records observations and defect levels against three separate photographic references for light, material response and depth. The builder cannot approve a shot by filling in numbers. The 28 offline [photo references](assets/photo-bench/gallery.html) comprise 12 flat camera photographs and 16 perspective views from photographed panoramas. The [catalog](assets/photo-bench/index.json) lists provenance and hashes. [Poly Haven CC0 asset terms](https://polyhaven.com/license) cover those photographs.
+
+Before formal rendering, every region, item and part needs a valid signed review. Each output needs a separate full-frame review, followed by review of its native 4 × 4 crops. Penalties are 0.2, 0.6, 1.2 and 3.0 points by severity. A single view caps a criterion at 9.5. A genuinely separate corroborating view and a reason can raise the ceiling to 10. Every required criterion and weighted total must meet 9.0 or the higher agreed threshold.
+
+**Prerequisite for approval** — System OpenSSH with SSHSIG support and a trusted review supervisor on a separate account or device. The supervisor registers a dedicated public verification key on the checking host. Never share the private key with either agent. Without an authorized signer, evidence capture and review remain available while formal production and final approval stay pending. Run `python -B scripts/blind.py doctor` to check readiness. Read the [setup and handoff guide](references/blind-review.md) before starting. No automatic upload or hosted reviewer is included.
+
 ## Setup
 
 1. Unzip the release. If you downloaded the repository, rename the extracted directory to `cos-backplate-lab`.
@@ -16,7 +24,7 @@ Use Blender 5.3 for the primary workflow. UE 5.8 is optional and requires a real
 
 ### Try the tools offline
 
-From the folder containing `SKILL.md`, run these commands with Python 3.11 or newer. They work without a GPU or a 3D editor.
+From the folder containing `SKILL.md`, run these commands with Python 3.11 or newer. They work without a GPU or a 3D editor. Signature tests require system OpenSSH and use disposable test credentials.
 
 ~~~sh
 python -B -X utf8 tools/check.py
@@ -36,7 +44,7 @@ $img = "../cos-image-env/Scripts/python.exe"
 & $img -B -X utf8 tools/check.py --full
 ~~~
 
-On macOS or Linux, use `python3 -m venv ../cos-image-env` and call `../cos-image-env/bin/python` for the three commands that follow. The full suite runs eight groups of tests. The image stack has been checked on Windows.
+On macOS or Linux, use `python3 -m venv ../cos-image-env` and call `../cos-image-env/bin/python` for the three commands that follow. The full suite runs ten groups of tests. The image stack has been checked on Windows.
 
 ## Example
 
@@ -57,7 +65,7 @@ For an existing scene, request a new version with a locked camera and supply the
 
 - **Before the full frame** the renderer captures 16 independent overlapping regions. Review placement, geometry, surfaces and wear for each region and identifiable prop. Every rating must reach 9.0 out of 10. Correct the scene and repeat failed checks.
 - **At handoff** the workflow checks the actual full-size files again in a 4 × 4 layout. Open the local review page to inspect details at 1×, 2× or 4×, compare revisions, check proposed foot and head positions, and inspect masks.
-- **Scoring** depends on a reviewer inspecting the evidence. The tools verify files, measurements, recorded decisions and arithmetic. Passing the tests does not guarantee an artistic score.
+- **Scoring** depends on a reviewer inspecting the evidence. The tools verify signatures, evidence, measurements and deductions. Passing the tests does not guarantee an artistic score.
 
 Use `python -B -X utf8 scripts/gpu_render.py probe ../device-test` to test Cycles on a new device. Set `--blender` if Blender is outside PATH. Auto mode prefers confirmed hardware ray tracing, then a standard GPU and finally CPU rendering. Check the actual frame's `gpu.json`. UE5 checks its own rendering path.
 

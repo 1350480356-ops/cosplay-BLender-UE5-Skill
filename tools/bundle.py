@@ -9,7 +9,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parents[1]
 NAME = 'cos-backplate-lab'
-VERSION = '1.0.0'
+VERSION = '1.1.0'
 LIST = ROOT / 'tools' / 'release-files.txt'
 REPO_ONLY = {'.gitignore', '.gitattributes', 'tools/bundle.py', 'tools/release-files.txt'}
 DOC_ART = 'docs/capabilities-zh.png'
@@ -31,16 +31,24 @@ def approved_files():
             raise ValueError(f'Missing file or external link {name!r}')
         keys.add(name.casefold())
         data = path.read_bytes()
-        if name != DOC_ART:
+        if name.startswith("assets/photo-bench/") and name.endswith(".jpg"):
+            if not re.fullmatch(r"assets/photo-bench/PH[0-9]{2}[.]jpg",name):
+                raise ValueError("Unexpected photographic reference")
+        elif name != DOC_ART:
             text = data.decode('utf-8')
             if re.search(r'(?im)(?:(?<![\w\\])[A-Za-z]:[\\/]|file:[/]{2}|(?:^|\s)/(?:Users|home)/[^/\s]+/)', text):
                 raise ValueError(f'Review local path in {name}')
         result[name] = data
     for essential in ('SKILL.md', 'README.md', 'agents/openai.yaml', 'assets/review.html',
                       'assets/detail.html', 'scripts/blender_print.py', 'scripts/print_density.py',
-                      'tools/check.py', DOC_ART):
+                      'tools/check.py','scripts/blind.py','references/blind-review.md','assets/photo-bench/gallery.html', DOC_ART):
         if essential not in result:
             raise ValueError(f'Missing required entry {essential}')
+    sys.path.insert(0, str(ROOT / "scripts"))
+    import blind_rules
+    certified = {"assets/photo-bench/"+r["file"] for r in blind_rules.catalog().values()}
+    if certified != {k for k in result if k.endswith(".jpg")}:
+        raise ValueError("Missing or unregistered photographs")
     return result
 
 

@@ -19,6 +19,7 @@ from urllib.parse import quote
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import review
+import blind
 import verify_dual
 import final_zoom
 import print_density
@@ -65,9 +66,7 @@ def plain(value):
 
 
 def read_json(path):
-    def bad(n):
-        raise ValueError('无效 JSON 数值 ' + n)
-    return json.loads(path.read_text('utf-8-sig'), parse_constant=bad)
+    return blind.read(path)
 
 
 def digest(path):
@@ -302,7 +301,10 @@ class Page:
         with ledger.open(encoding='utf-8-sig',newline='') as f:
             for r in csv.DictReader(f):
                 self.link(self.path(r.get('proof'),base))
-        result = review.check(record,base)
+        role={'成片':'final','净底':'clean','UE 复拍':'ue'}[label]
+        result = review.check(record,base,role)
+        auth=result['blind']
+        need(auth['verified'],auth['reason'])
         parts = []
         points = 0
         for key, weight in review.WEIGHTS.items():
@@ -311,11 +313,11 @@ class Page:
             points += weight*value
             parts.append(dict(label=FIELDS[key],weight=weight,score=value,
                 reason=text(row['reason'],FIELDS[key]), proof=self.link(views[row['view']])))
-        goal = max(self.data['target'],num(record.get('context',{}).get('user_floor',0),'门槛',0,10))
-        passed = result['passed'] and points >= goal*100-1e-7
+        goal = max(auth['threshold'],self.data['target'],num(record.get('context',{}).get('user_floor',0),'门槛',0,10))
+        passed = result['passed'] and points >= goal*100-1e-7 and all(v['score']>=goal for v in parts)
         if not passed:
             self.issues.append(label+' · '+('，'.join(result['issues'][:6]) or '加权分未达到本次门槛'))
-        return dict(score=round(points/100,4),passed=passed,goal=goal,items=parts,
+        return dict(score=round(points/100,4),passed=passed,goal=goal,items=parts,blind=auth,
                     gates={k:record['gates'].get(k) is True for k in review.GATES},
                     note=text(record['iteration']), shot=text(record['camera_lock']),
                     url=self.link(sheet),ledger=self.link(ledger),assets=result['assets'],
@@ -559,7 +561,7 @@ class Page:
             need(alt.get('detail_check')==verified and alt['selected']['frame']==verified['camera']['frame'],
                  '净底与主图必须共用已验收的镜头和工程')
         return dict(url=self.url(page),review=self.url(proof),count=verified['objects'],
-                    low=verified['minimum_passed'],limit=verified['threshold'])
+                    low=verified['minimum_passed'],limit=verified['threshold'],blind=verified['blind'])
 
     def cycles_report(self, role):
         # Match the delivered file, not a probe pass or an old JPG preview.
@@ -684,6 +686,8 @@ class Page:
             grade = self.test(label+'审片', self.scored, self.key(field),self.path(self.key(role)),label)
             if grade:
                 d['scores'][role] = grade
+        if j.get('scope')=='scene' and not self.key('detail'):
+            self.issues.append('场景不能跳过出片前独立盲审')
         if self.key('detail') or ('detail' in j.get('files',{}) and 'final' in d['images'] and 'project' not in d['omitted']):
             d['detail_review']=self.test('逐区审片',self.detail_report)
         self.gallery()
@@ -702,7 +706,18 @@ class Page:
             d['zoom']=grid
             if grid and not grid['passed']:
                 missing=[it['id']for it in grid['rows']if not it['ok']]
+                if not grid['blind']['passed']:self.issues.append(grid['blind']['reason'])
                 self.issues.append('放大精修仍需复核 · '+('、'.join(missing) or '请填写审片人及限制')+' · '+grid['relative'])
+        evidence={'detail':(d.get('detail_review') or {}).get('blind')}
+        for k in ('final','clean','ue'):
+            if k=='final' or k=='clean' and 'clean' not in d['omitted'] or k=='ue' and d['dual']:
+                evidence[k]=(d['scores'].get(k) or {}).get('blind')
+        evidence['zoom']=(d.get('zoom') or {}).get('blind')
+        d['blind']={key:blind.photos_for_page(v) for key,v in evidence.items()}
+        if j.get('scope')=='scene':
+            for key,v in evidence.items():
+                if not v or not v.get('verified') or not v.get('passed') or v['minimum']<d['target']:
+                    self.issues.append('独立盲审尚未满足交付要求 · '+key)
         return d
 
     def render(self, report, ref):
@@ -710,6 +725,8 @@ class Page:
         need(self.j.get('schema')==SCHEMA,'请使用本版 delivery.json 模板')
         self.test('交付数据',self.collect)
         d = self.data
+        if self.j.get('scope')=='scene' and not d.get('blind'):
+            self.issues.append('缺少独立盲审数据')
         d['errors'] = list(dict.fromkeys(self.issues))
         d['status'] = ('阶段页' if self.j.get('scope')=='stage' else '待补证' if self.issues
                        else '按约定范围核验' if d['omitted'] else '资料已核验')
@@ -730,7 +747,9 @@ class Page:
                        input_sha256=digest(ref),scores={k:{t:v[t] for t in ('score','passed','goal','assets')}
                                                     for k,v in d['scores'].items()},
                        counts={k:len(d[k])for k in ('masks','structure','details')},files=self.files,
-                       limits='核对文件、读数与自评记录。画面质量由审片人判断。')
+                       blind={k:{a:v.get(a) for a in ('case','reviewer','run','verified','passed','count','minimum','threshold')}
+                              if v else None for k,v in d.get('blind',{}).items()},
+                       limits='独立审片负责视觉判断，程序核实签发身份、图证、版本和扣分。')
         raw = json.dumps(summary,ensure_ascii=False,indent=2,sort_keys=True,allow_nan=False)
         return data,(raw+'\n').encode('utf-8'),summary
 

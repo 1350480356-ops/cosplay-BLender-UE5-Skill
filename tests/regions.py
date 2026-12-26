@@ -8,6 +8,7 @@ import zlib
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'scripts'))
 import detail_gate as gate
+from trial_support import Trial,issue
 
 
 def fail(func):
@@ -29,7 +30,7 @@ def placeholder(w, h, i):
 
 def exercise(root):
     scene = root / 'test.blend'
-    scene.write_bytes(b'mock scene marker')
+    scene.write_bytes(b'BLENDER synthetic fixture only '+bytes(64))
     src = gate.hashfile(scene)
     w, h = 199, 107
     grid = gate.grid_for(w, h, 2)
@@ -61,8 +62,8 @@ def exercise(root):
     data = copy.deepcopy(blank)
     data.update(reviewer='unit test', inventory_note='fixture with one part',
                 parts_reviewed=True, limits='test only')
-    doc = root / 'sample.json'
-    gate.write(doc,dict(test='fixture'))
+    doc = root / 'sample.png'
+    doc.write_bytes(placeholder(11,9,44))
     data['proof'] = dict(test=dict(file=doc.name,sha256=gate.hashfile(doc)))
     # The pass boundary is tested on generated constants, never on a production review.
     for row in data['zones']+data['items']:
@@ -107,11 +108,29 @@ def exercise(root):
     assert not check(bad)['passed']
     assert not check(dict(data,parts_reviewed=False))['passed']
     result = check(data)
+    assert not result['passed'] and not result['blind']['verified']
+    fail(lambda:gate.admit(root,scene,7))
+    with Trial() as trial:
+        receipt,_,_=issue(trial,sheet,'detail')
+        assert receipt['passed'] and receipt['count']==19
+        signed_checks(root,scene,subject,doc,sheet)
+
+def signed_checks(root,scene,subject,doc,sheet):
+    result=gate.verify(root,scene,7)
     assert result['passed'] and result['passed_count'] == dict(zones=16,items=3)
     fail(lambda:gate.admit(root,scene,7))
     gate.page(root,result)
     assert gate.admit(root,scene,7)==result
     fail(lambda:gate.admit(root,scene,8))
+    stored=sheet.read_bytes()
+    signed=gate.load(sheet)
+    for section in ('items','parts','zones'):
+        for field in gate.FIELDS:
+            forged=copy.deepcopy(signed)
+            forged[section][0][field]=10
+            gate.write(sheet,forged)
+            assert not gate.verify(root,scene,7)['passed']
+            sheet.write_bytes(stored)
     for p in (scene,subject,doc,root/'B2.png',root/'detail.html',sheet):
         old=p.read_bytes()
         p.write_bytes(old+b' ')

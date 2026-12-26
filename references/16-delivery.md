@@ -22,7 +22,7 @@ python -B -X utf8 scripts/review_page.py check ../project/审片清单.json
 ~~~
 
 - `init` 先产生可打开的待补页面。初始化成功的退出码 0 只表示建页成功。
-- `zoom` 读取正式原图，按完整像素分成十六区。准备裁片后仍需执行者逐格复核。换源图后旧记录不再适用。
+- `zoom` 读取正式原图，按完整像素分成十六区。准备裁片后按[盲审流程](blind-review.md)独立逐格复核并验签。换源图后旧记录不再适用。
 - `build` 读取磁盘上的证据，生成 `<项目名>_审片.html` 和 `<项目名>_审片_核验.json`。只刷新本工具生成、未手改且同项目同版本同机位的文件。改了图、表格或模板就重建。
 - `check` 只读重算文件哈希、机位、图证、分值与页面内容。两步均返回 0 且最后显示 `PAGE_OK` 后才可按页面标明的范围报告验收。2 代表阶段页、资料不合格、缺页或内容过期。1 代表调用或输入异常。收到错误时先查具体项目并修复，不能靠删掉要求或虚填数据过关。
 - `scope` 正式场景填 `scene`。进度、单项结果和中途试片用 `stage`，同样生成 HTML，页面标出未完成项。禁止把阶段结果报作完整成片。只读咨询不擅自创建工程。暂停后不继续提交新渲染。
@@ -41,7 +41,7 @@ python -B -X utf8 scripts/review_page.py check ../project/审片清单.json
 | 设备与光追 | [自动拍摄](17-gpu.md)后，`files.gpu` 指向生成成片或 EXR 母版的 `gpu.json`，`files.clean_gpu` 指向生成净底的报告。按报告中 `selected.output` 找原文件。对比尺寸、SHA-256、正式帧状态和后端。若只与 EXR 匹配，页面标明依据是母版。保留 `still-序号/文件` 原目录结构时也会尝试自动查找上一级报告。旧图无报告可留空，说明未核实。不要把试拍报告套到另一张图。 |
 | 同机位修订、灰模、视差 | `files.before` 是固定相机的早期全幅图，`clay` 为无材质或简化着色实拍，`left`、`right` 为真实平移相机拍摄的等尺寸图。`views` 对应下拉内容分别写净底差异、修改原因、灰模隐藏项及视差观察。`left_cm`、`right_cm` 均填正的平移距离。不要用同一张图做平移假象。 |
 | 分层与交付 | `files.psd` 和 `psd_info` 分别指向成品和 [plate_psd.py](../scripts/plate_psd.py) 的读回 JSON。`exr` 指向合成母版。`guide` 是本项目的交付说明，写清人像占位层、透明层顺序、色彩处理及限制。 |
-| 主图和净底评分 | `files.review` 与 `files.clean_review` 分别指向[两份真实审片表](06-review.md)，各自的 `views.whole` 与 `render_sha256` 必须匹配该成图。八项评分、权重、理由、图证和台账从原表读取。净底不能借主图分数。 |
+| 主图和净底评分 | `files.review` 与 `files.clean_review` 分别指向[两份真实审片表](06-review.md)，各自的 `views.whole` 与 `render_sha256` 必须匹配该成图。各自使用 pack frame 仔细核对角色后导入独立回件。审片页展示三张摄影对照、批次、问题和扣分明细。净底不能借主图分数。 |
 | 选区、原寸与结构 | `masks` 按实际清单逐个列出，`file` 为与主图同尺寸的灰度 PNG，`preview` 可留空。`details` 按主体、地面、头肩背景、重要材质等列出原寸裁片，`rect` 填主图左上原点下的 `[左,上,右,下]`，右、下不包含在内。按原始位深逐像素核对，禁止插值放大。`structure` 列出俯视和关键支承近照。每项均填 `name`、`file`。数量随实际资产和镜头变化。 |
 | 同一局部前后 | `revision.before` 和 `revision.after` 填两个版本的图注，`revision.note` 解释改动。图片取自主图评分表 `views.before` 与 `views.after`。使用相同尺寸、相同位置的实际局部。 |
 | UE5 复拍 | 用户只要 Blender 时保持 `ue.requested=false`，不要求 UE 文件。要求 UE5 时设为 `true`，`manifest` 指向填妥的[双引擎核验表](../templates/paired-check.json)，`review` 指向独立的 UE 评分表，`observation` 写同机位差异。会重新检查队列日志、实际工程及成片。保留该次 `ue_device.json` 和带 `PAIR DEVICE`、`PAIR START`、`PAIR PASS` 与 `PAIR QUEUE END True` 的独立日志，按实际使用的通道填写核验表。 |
@@ -63,7 +63,7 @@ python -B -X utf8 scripts/review_page.py check ../project/审片清单.json
 ## 收尾验证与例外
 
 1. 有图像时在安装了本包 [requirements.txt](../requirements.txt) 的独立 Python 中生成和复核。只建待补页面无需第三方包。原寸复核用 OpenCV 与 NumPy，JPEG 和 WebP 读取用 Pillow。
-2. 仅当用户明确不需要某类交付物或项目客观不适用时，才在 `excluded` 中用键和值说明原因。可列 `project`、`clean`、`psd`、`exr`、`clay`、`stereo`、`masks`、`station`、`rig`、`revision`、`structure`。`rig` 仅豁免单灯测量，有实际灯位仍可填写。页面始终保留入口和范围说明。缺资料、时间不足或分数不够不能作为豁免理由。HTML 本身不可排除。
+2. 仅当用户明确不需要某类交付物或项目客观不适用时，才在 `excluded` 中用键和值说明原因。场景仍须提供可核验的工程与独立局部记录。可列 `clean`、`psd`、`exr`、`clay`、`stereo`、`masks`、`station`、`rig`、`revision`、`structure`。`rig` 仅豁免单灯测量，有实际灯位仍可填写。页面始终保留入口和范围说明。缺资料、时间不足或分数不够不能作为豁免理由。HTML 本身不可排除。
 3. 常规 [review.py](../scripts/review.py) 会寻找当前目录或近层父目录的 `审片清单.json` 并刷新页面。旧项目缺少清单时在评分表目录自动补建，表在 `04_审片`、`审片`、`review` 或 `reviews` 时用上一级。已有清单要显式绑定当前评分表。可用 `--delivery` 指定清单。`--sheet-only` 只用于准备过程中的只读算分，不能替代项目验收。
 4. 用实际浏览器打开交付目录的页面，确认七个入口、拖动对照、标尺可见、横移与前后切换、遮挡提示、视差、选区原图、灯距切换、局部原尺寸、评分与文件链接。至少核对桌面与窄屏。归档移动后再运行 `check`，保留目录层级。
-5. 最终回复第一项给出每个项目的审片 HTML 路径，再列主图、净底、工程、分层、接景要点、改动、各实拍版本自评分、验收记录及局限。明确标出阶段页或暂缺项。自评分需人工看图，数据核验不能替代美术判断。
+5. 最终回复第一项给出每个项目的审片 HTML 路径，再列主图、净底、工程、分层、接景要点、改动、各实拍版本的独立审片分数、验收记录及局限。明确标出阶段页或暂缺项。仅报告核验后的独立分数，数据核验不能替代美术判断。

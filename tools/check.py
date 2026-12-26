@@ -1,4 +1,4 @@
-"""Run the public self-tests in an isolated scratch directory. No scene is opened."""
+"""Run isolated protocol tests with system OpenSSH and throwaway keys. No scene is opened."""
 import argparse
 import importlib
 from pathlib import Path
@@ -7,8 +7,8 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-CORE = ("smoke", "delivery", "devices", "light_response", "studio", "regions", "print_output")
-IMAGE = ("final_zoom",)
+CORE = ("smoke", "delivery", "devices", "light_response", "studio", "regions", "print_output", "blind_review")
+IMAGE = ("final_zoom","blind_flow")
 MODULES = ("numpy", "cv2", "OpenEXR", "PyOpenColorIO", "PIL.Image", "psd_tools")
 
 

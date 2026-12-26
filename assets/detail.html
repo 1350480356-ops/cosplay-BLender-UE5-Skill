@@ -38,6 +38,19 @@ dialog{background:#101819;color:var(--ink);border:1px solid var(--line);width:mi
 #goTop{font-size:13px}#mainstatus{margin-top:3px}
 @media(max-width:900px){.layout,.table{grid-template-columns:1fr}.status{justify-content:flex-start;gap:18px}.status div{padding-left:12px}.header{align-items:start}.tile span,.tile small{font-size:11px}.scores div{padding:8px}#info{position:static;order:-1}#focus{max-height:none}.header h1{margin-top:8px}}
 @media(max-width:560px){main{padding-top:21px}body{font-size:14px}.status b{font-size:19px}.status{gap:9px}.status div{padding-left:8px}.status .minor{font-size:11px}.bar select{flex:1 1 125px}.tile small{right:1px;bottom:1px;font-size:10px;padding:0 3px}.tile span{left:1px;top:1px;font-size:10px;padding:0 3px}#sheet{gap:4px}nav button,.row button{padding:5px 9px}h2{font-size:18px}.panel{padding:11px}.tools{gap:5px}#focus:after{font-size:11px}}
+.blindPanel{border-block:1px solid #395259;margin:22px 0;padding:20px 0;line-height:1.7}
+.blindPanel>h2{margin:0 0 9px;font-size:clamp(21px,2.2vw,31px)}
+.blindPanel .hint,.blindPanel small{color:#a9bfc2;font-size:13px}
+.blindPanel details{padding:10px 0;border-bottom:1px solid #2f454d}
+.blindPanel summary{cursor:pointer;color:#eac28d;overflow-wrap:anywhere;line-height:1.7}
+.blindPanel summary.hold{color:#ffb49c}.blindPanel summary.good{color:#acd8c5}
+.blindPhotos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(280px,100%),1fr));gap:12px;margin:12px 0}
+.blindPhotos figure{min-width:0;margin:0;padding:12px;border:1px solid #30474f;border-radius:6px;background:#111e24}
+.blindPhotos img{width:100%;height:auto;aspect-ratio:1.65;object-fit:contain;display:block}
+.blindPanel p,.blindPanel li,.blindPanel figcaption{font-size:14px;margin:6px 0;color:#d6dfdf;line-height:1.7;overflow-wrap:anywhere}
+.blindPanel b{color:#edc991}.blindPanel ul{margin:8px 0;padding-left:22px}
+.blindPanel li::marker{color:#de9c72}.blindPanel li{border-left:1px solid #45585e;padding-left:12px}
+.blindPanel .weak{color:#ffb49c}
 </style>
 </head><body><main>
 <header class="header"><div><div class="eyebrow">环境制作　/　正式渲染前</div><h1 id="title"></h1><div class="minor" id="meta"></div></div>
@@ -56,6 +69,9 @@ dialog{background:#101819;color:var(--ink);border:1px solid var(--line);width:mi
 <aside id="info" class="panel"><div id="evidenceLabel" class="eyebrow"></div><h3 id="detailTitle"></h3><div id="itemScores" class="scores"></div>
 <p id="proof"></p><p class="note" id="itemWear"></p><div id="related" class="refs"></div><p id="why" class="fail"></p><div id="supplement" class="refs"></div></aside></div></section>
 <footer><div class="row"><div id="credit"></div><a id="goTop" href="#look">回到十六区 ↑</a></div><div class="refs" id="foot"></div><p id="scope" class="note"></p></footer>
+<section class="blindPanel" aria-label="独立盲审记录"><h2>独立盲审与实拍依据</h2>
+<p class="hint">分数由已签发的观察与扣分明细计算。单一图证上限 9.5，有独立补证且说明理由时上限 10。微小偏差 −0.2，局部偏差 −0.6，明显破绽 −1.2，关键错误 −3.0。单项未达标或仍有疑点都须返修。</p>
+<div id="blindSummary"></div></section>
 </main>
 <dialog id="dialog"><div class="row"><strong id="zoomname"></strong><div class="tools"><button id="pixel">原尺寸</button><a id="zoomlink" target="_blank" rel="noopener">原图 ↗</a><button id="close">关闭</button></div></div><div class="zoom" id="zoom"><img id="zoomimage" alt="局部放大"></div></dialog>
 <script type="application/json" id="record">@@DATA@@</script>
@@ -76,8 +92,8 @@ function option(id,val,txt){const opt=el('option',txt);opt.value=val;$(id).appen
 set('title',m.title);set('meta',m.meta);
 set('zcount',m.okzones+' / 16');set('icount',m.okitems.toLocaleString()+' / '+m.items.length.toLocaleString());
 set('mainstatus',m.passed?'可以出片':'待复查');$('mainstatus').className=m.passed?'pass':'fail';
-set('caption','逐区独立渲染 · 每个单项至少 '+m.threshold+' 分 · 角标显示最低自评分');
-set('notes',m.note);set('scope',m.limits);set('credit',m.author||'尚未署名');
+set('caption','逐区独立渲染 · 每个单项至少 '+m.threshold+' 分 · 角标显示最低独立评分');
+set('notes',m.note);set('scope',m.limits);set('credit',m.author||'待独立签发');
 $('modes').hidden=!m.before;
 let selected=Math.max(0,m.zones.findIndex(z=>z.id===(m.start||''))),before=false,only=false,page=0,chosen=-1,list=[],per=9;
 const title=z=>z.id+(z.name?'　'+z.name:'');
@@ -170,4 +186,36 @@ $('only').onclick=()=>{only=!only;refresh()};
 m.links.forEach(([label,url])=>$('foot').append(link(label+' ↗',url)));
 if(m.history){let h=$('history');h.append(el('h3',m.history.name));m.history.lines.forEach(x=>h.append(el('p',x,'minor')))}
 makeSheet();selectZone(selected,false);refresh();
+
+(function(){
+const holder=document.getElementById('blindSummary');
+const el=(k,t,c)=>{const e=document.createElement(k);if(t!=null)e.textContent=t;if(c)e.className=c;return e};
+const labels={detail:'出片前 · 逐区与逐件',final:'正式成片',clean:'净底',ue:'UE5 复拍',zoom:'出片后 · 原尺寸复核'};
+const vnames={light:'光照',surface:'材质',depth:'空间层次'};
+const levels={trace:'轻微',local:'局部',obvious:'明显',critical:'关键'};
+const rows={detail:m.blind};
+for(const [key,v]of Object.entries(rows)){
+ const wrap=el('details'),label=labels[key]||key;holder.append(wrap);
+ if(!v||!v.verified){wrap.append(el('summary',label+'　·　待独立签发','hold'),el('p',v?.reason||'未收到可核验的独立回件，手工填分不计入验收。'));continue}
+ wrap.append(el('summary',label+'　·　'+(v.passed?'签名已核实':'需返修')+'　·　'+v.count+' 项　·　最低 '+v.minimum+'　·　门槛 '+v.threshold+'　·　'+v.deductions.length+' 处扣分',v.passed?'good':'hold'));
+ wrap.append(el('small','审片代号 '+v.reviewer+'　·　会话 '+v.run+'　·　图证批次 '+v.case.slice(0,16)),el('p',v.limits));
+ if(v.below.length)wrap.append(el('p','未过门槛　'+v.below.join('、'),'weak'));
+ for(const text of v.errors)wrap.append(el('p',text,'weak'));
+ if(v.deductions.length){
+  const ul=el('ul');wrap.append(ul);
+  for(const f of v.deductions){
+   const li=el('li');li.append(el('b',f.id+'　·　'+f.rule+'　'+levels[f.level]+' −'+f.cost+'　·　'+f.evidence+' '+f.where),
+      el('p',f.observation),el('p','修复建议　'+f.repair));ul.append(li)
+  }
+ }else wrap.append(el('p','本轮未记录偏差。请结合检查范围与图证判断。'));
+ const photos=el('div',null,'blindPhotos');wrap.append(photos);
+ for(const [axis,a]of Object.entries(v.comparisons)){
+  const fig=el('figure'),img=el('img');img.src=a.photo_data;img.alt=a.title;img.loading='lazy';
+  const source=el('a','Poly Haven · CC0 ↗');source.href=a.source;source.target='_blank';source.rel='noreferrer';
+  fig.append(img,el('b',vnames[axis]+'　·　'+a.photo+' '+a.title),el('p',a.observed),
+    el('small',a.evidence+'　'+a.where),el('p',a.difference),source);
+  photos.append(fig)
+ }
+}
+})();
 </script></body></html>

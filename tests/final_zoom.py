@@ -6,6 +6,7 @@ import numpy as np
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]/'scripts'))
 import final_zoom as zoom
 import print_density
+from trial_support import Trial,issue
 from review_page import Page, read_json, ROOT
 
 def must(v, message):
@@ -37,7 +38,7 @@ def fail_read(message):
         return
     raise AssertionError(message)
 
-with tempfile.TemporaryDirectory() as temp:
+with tempfile.TemporaryDirectory() as temp, Trial() as trial:
     base=Path(temp).resolve()/'检查 #01';base.mkdir()
     spec=read_json(ROOT/'templates/delivery.json')
     spec.update(name='小屋',edition='V01',shot='近景',target=9.2)
@@ -65,13 +66,18 @@ with tempfile.TemporaryDirectory() as temp:
     must(np.all(coverage==1),'overlap or gap')
     x.update(reviewer='本地合成像素测试',limits='仅测试程序')
     write(f,x);stored=f.read_bytes()
+    must(not zoom.generate(page(),False)['passed'],'a self-scored grid cannot pass')
+    receipt,_,_=issue(trial,f,'zoom')
+    must(receipt['passed'] and receipt['count']==32,'missing signed verdict')
+    x=read_json(f)
+    stored=f.read_bytes()
     approved=zoom.generate(page(),False)
     must(approved['passed'] and approved['done']==16,'complete fixture')
     must(zoom.generate(page(),True)==approved and stored==f.read_bytes(),'reset old records')
     for low in (9.1999, False, 10.01, '9.9', None):
         x['zones'][8]['clean']['score']=low
         write(f,x);must(not zoom.generate(page())['passed'],'invalid score')
-    x['zones'][8]['clean']['score']=9.4
+    x['zones'][8]['clean']['score']=9.5
     x['zones'][9]['issues']=['待返回工程修理']
     write(f,x);must(not zoom.generate(page())['passed'],'open issue')
     x['zones'][9]['issues']=[]
@@ -105,4 +111,5 @@ with tempfile.TemporaryDirectory() as temp:
         png(base/'final.png',image)
         t=zoom.generate(page(),True)
         must(t['checked_pixels']==width*height and not t['passed'],'bounds')
+    print('OK  signed final and clean, unsigned high results rejected')
     print('OK  native 4x4 crops, odd edges, optional layers, exact pixels, review lock, low score, missing or stale evidence')

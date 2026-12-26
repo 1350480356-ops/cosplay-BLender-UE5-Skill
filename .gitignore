@@ -85,3 +85,14 @@ Thumbs.db
 
 # Only the public feature artwork belongs here.
 !/docs/capabilities-zh.png
+
+# Only the approved photography catalog may travel with the public skill.
+!/assets/photo-bench/
+!/assets/photo-bench/PH[0-9][0-9].jpg
+**/reviewers.json
+**/decision.json
+**/answer.json
+**/observations.json
+**/*.sig
+**/*.pub
+**/cos-review-signing*

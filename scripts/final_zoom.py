@@ -7,6 +7,7 @@ import hashlib
 import print_density
 import json
 import math
+import blind
 from pathlib import Path
 
 SCHEMA = 'cos-final-zoom-1'
@@ -137,6 +138,10 @@ def preflight(page):
     sheet=page.doc('review.json',base)
     require(gate.get('passed') is True and gate['camera']['size']==page.picture(
             page.key('final'))['size'],'分区证据与交付画幅不一致')
+    import detail_gate
+    bound=detail_gate.verify(base,archive=True)
+    require(bound['passed'] and bound=={k:v for k,v in gate.items() if k!='html_sha256'},
+            '出片前的独立盲审缺失或已经失效')
     rows={r['id']:r for r in sheet['zones']}
     out={}
     for item in capture['rows']:
@@ -182,7 +187,7 @@ def generate(page, create=False):
     sheet=checked_path(base,'精修复核.json')
     require(sheet not in page.block,'精修复核路径冲突')
     if create and not sheet.exists():
-        blank=dict(schema=SCHEMA,source=identity,reviewer='',limits='',zones=[
+        blank=dict(schema=SCHEMA,source=identity,minimum=max(9,spec.get('target',9)),reviewer='',limits='',zones=[
             dict(id=k,rect=rect,action='',issues=[],
                  **{role:dict(score=None,note='') for role in roles}) for k,rect in rects])
         with sheet.open('x',encoding='utf-8',newline='\n')as f:
@@ -198,7 +203,9 @@ def generate(page, create=False):
     if pre:
         floor=max(floor,page.doc(page.key('detail'))['threshold'])
     require(type(floor) in (int,float) and math.isfinite(floor) and floor<=10,'精修最低分无效')
-    auth=needed(data.get('reviewer')) and needed(data.get('limits'))
+    receipt=blind.inspect(data,base,'zoom')
+    floor=max(floor,receipt.get('threshold',9))
+    auth=receipt['passed'] and needed(data.get('reviewer')) and needed(data.get('limits'))
     answer=[]
     for row in rows:
         k=row['id']
@@ -207,7 +214,7 @@ def generate(page, create=False):
                 '未处理问题应为文本列表 '+k)
         rates={}
         for role in roles:
-            grade=row.get(role,{})
+            grade=row.get(role,{}) if receipt['verified'] else {}
             score=grade.get('score')
             valid=type(score) in (float,int) and math.isfinite(score) and 0<=score<=10
             ok=ok and valid and score>=floor and needed(grade.get('note'))
@@ -224,7 +231,7 @@ def generate(page, create=False):
                    if q['results'][role]['score']is not None),default=None) for role in roles}
     return dict(version=SCHEMA,rows=answer,size=size,roles={k:NAMES[k]for k in imgs},
                 caption=spec.get('zoom',{}).get('caption')or '',threshold=floor,done=total,
-                lowest=low,passed=bool(auth and total==16),reviewer=data.get('reviewer')or '',
+                blind=receipt,lowest=low,passed=bool(auth and total==16),reviewer=receipt.get('reviewer',''),
                 limits=data.get('limits')or '',sheet=page.link(sheet),
                 relative=sheet.relative_to(page.root).as_posix(),files=len(imgs)*16,
                 checked_pixels=len(imgs)*size[0]*size[1])
@@ -232,4 +239,4 @@ def generate(page, create=False):
 def report(grid):
     if not grid:
         return None
-    return {k:grid[k] for k in ('version','relative','files','checked_pixels','lowest','threshold','done','passed')}
+    return {k:grid[k] for k in ('version','relative','files','checked_pixels','lowest','threshold','done','passed','blind')}

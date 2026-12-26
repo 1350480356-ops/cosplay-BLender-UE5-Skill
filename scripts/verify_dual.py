@@ -104,7 +104,7 @@ def confirm_reviews(manifest,verified,sheets):
  for k,name in zip(['render_blender','render_ue'],sheets,strict=True):
   p=Path(name).resolve()
   data=json.loads(p.read_text(encoding='utf-8-sig'))
-  v1=review.check(data,p.parent)
+  v1=review.check(data,p.parent,'ue' if k=='render_ue' else 'final')
   check(v1['passed'],k+' review: '+str(v1['issues']))
   check(data.get('render_sha256')==verified['files'][k]['sha256'],k+' signed review does not reference current file')
   full.append(sha((p.parent/data['views']['whole']).resolve()))

@@ -23,7 +23,12 @@ def make(root,result,template=None,previous=None,summary=None,mini=None,external
             old['camera']['lens']==c['camera']['lens'] and old['camera']['focus']==c['camera']['focus']
             and all(old['camera'].get(k)==c['camera'].get(k) for k in ('shift','sensor','pixel_aspect','projection','aperture','dof','blur')) and
             old['padding']==c['padding'],'Use the same saved camera for comparisons')
+    import blind
+    signed=result.get('blind',{}).get('verified') is True
     def notes(record,prefix):
+        if not signed:
+            record=dict(record, **dict.fromkeys(gate.FIELDS))
+            record['note']='等待独立审片，制作者提供的数值不参与计分'
         k=record['id']
         problems=[]
         for name,why in zip(gate.FIELDS,('位置与接触','建模精度','材质与光影','使用痕迹')):
@@ -46,9 +51,10 @@ def make(root,result,template=None,previous=None,summary=None,mini=None,external
     m=dict(title=title,meta='%s　·　%d × %d　·　第 %d 帧　·　%s / %s'%(cam['camera'],*cam['size'],cam['frame'],c['name'],c['backend']),
        shot='%s 采样上限 · %s'%(c['samples'],'硬件光追已开启' if all(r.get('hardware_rt')is True for r in c['rows'])else '未使用已核实的硬件光追'),
        note='行按 A 至 D 从上往下，列按 1 至 4 从左往右。每格单独追踪光线，保留相邻画面。位置、建模、材质和使用痕迹取最低分。',
-       author=j.get('reviewer',''),limits=(j.get('limits')or '')+' '+(j.get('inventory_note')or ''),before=bool(previous),passed=result['passed'],
+       blind=blind.photos_for_page(result.get('blind')),
+       author=j.get('reviewer','') if signed else '',limits=(j.get('limits')or '')+' '+(j.get('inventory_note')or ''),before=bool(previous),passed=result['passed'],
        threshold=result['threshold'],okzones=result['passed_count']['zones'],okitems=result['passed_count']['items'],
-       links=[['逐区记录','tiles.json'],['物件清单','subjects.json'],['自评原表','review.json'],['核验清单','check.json']],
+       links=[['逐区记录','tiles.json'],['物件清单','subjects.json'],['独立审片原表','review.json'],['核验清单','check.json']],
        proof={},zones=[],items=[])
     lookup={r['id']:r for r in j['zones']}
     for i,shot in enumerate(c['rows']):

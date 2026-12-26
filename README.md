@@ -12,6 +12,8 @@
 - **出片前**，独立实渲 16 个区域，逐件检查道具、材质与使用痕迹。
 - **交付时**，提供 300 PPI 成片、可编辑工程、约定的分层文件和离线审片页。
 
+**[v1.1 独立盲审](references/blind-review.md)**　[28 张实拍基准](assets/photo-bench/index.json)
+
 默认留出人物位置，方便后期合成。可全程使用 Blender，也可选用 UE5 同机位复拍。
 
 [放大查看海报](docs/capabilities-zh.png)（AI 宣传插画）
@@ -32,7 +34,9 @@
 
 ## 安装
 
-1. 下载并解压安装包 `cos-backplate-lab-v1.0.0.zip`，或在仓库首页选择 **Code → Download ZIP**。
+从 v1.1 起，正式渲染和交付须取得隔离审片端的签名。请先读[初次配置](references/blind-review.md#初次配置)。试算、建页和局部试渲仍可直接使用。
+
+1. 下载并解压安装包 `cos-backplate-lab-v1.1.0.zip`，或在仓库首页选择 **Code → Download ZIP**。
 2. 找到包含 [SKILL.md](SKILL.md)、`scripts`、`assets` 和 `references` 的这一层目录。若目录名带有 `-main` 或版本号，改为 `cos-backplate-lab`。
 3. 将整个目录放在以下一个位置。更新时先备份旧目录，避免把两个版本相互覆盖。
 
@@ -93,7 +97,7 @@ python3 -m venv ../cos-image-env
 ../cos-image-env/bin/python -B -X utf8 tools/check.py --full
 ~~~
 
-无需图像依赖时，可用 `python -B -X utf8 tools/check.py` 运行标准库检查。完整自检覆盖 8 组测试。显卡回退测试使用模拟记录，本机能否开启硬件光追须用真实试渲确认。
+可用 `python -B -X utf8 tools/check.py` 运行 8 组基础检查。完整自检覆盖 10 组测试。独立签名用例需要系统 OpenSSH，使用临时测试密钥，不读取个人密钥，不会登记正式审片人。显卡回退测试使用模拟记录，本机能否开启硬件光追须用真实试渲确认。
 
 </details>
 
@@ -142,7 +146,24 @@ $cos-backplate-lab 保留原工程，在新版本中锁定当前机位和画幅�
 | 出片后的 16 格 | 从交付原图无损分区，检查焦外、降噪、光晕、遮挡和接缝。支持原寸、2 倍、4 倍、拖动与同位对照。 |
 | 整体验收 | 镜头、构图、结构、材质、接触、灯光、空气感、交付共 8 项。每项和加权总分至少 9.0，另需通过全部硬性检查。 |
 
-**9 分是审片门槛。** 审片者需要看实际渲染并写下依据。脚本核对证据、计算分数、阻止缺项和过期记录通过。视觉质量仍由人判断，工具不会自动给画面打高分。
+### v1.1　谁来决定能否出片
+
+制作 Agent 负责建模、实渲和返修。独立视觉 Agent 只看匿名图证，给出观察和缺陷等级。**制作方手填 10 分、修改审片人名称或重用另一张图的回件，均不能放行。** 程序验签后计算得分，旧项目保留历史，续作时重新盲审。
+
+- **分三次验收。** 出片前逐区、逐物件、逐部件审查。每张成片、净底和所选 UE5 镜头各做八项审查。出片后再按原像素复查 A1–D4。大量物件可以分批审查，合并时核对完整性。
+- **对照真实摄影。** 安装包的 [观景册](assets/photo-bench/gallery.html) 内有 12 张单幅照片和 16 张实拍全景取景。下载后离线打开。按光照、材质和空间各选一张不同的适用样张，指出画面位置、可比条件和差异。[摄影样张索引](assets/photo-bench/index.json)含来源、用途、拍摄者与校验值。
+- **每一笔扣分都可追溯。** 微小偏差扣 0.2，局部偏差扣 0.6，明显破绽扣 1.2，关键错误扣 3 分。单一图证上限 9.5，有独立旁证和复核理由才可能达到 10。单项不得低于 9.0 或用户更高要求，未解决问题必须退回。例，材质项 8.9，其余七项均为 9.5，加权 9.38 仍需返修。
+
+**首次使用需分离制作与签发权限。** 正式验收需要独立审片会话、系统 OpenSSH 和监督方控制的签名密钥。只在验收主机登记公钥，私钥由隔离的签发方保管。未配置时可试渲局部、准备图证、盲审和返修，正式出片与交付会等待签发。所有图片默认留在本地，没有附带云端审片服务。
+
+[一次性配置与命令](references/blind-review.md) · [独立审片任务说明](references/reviewer-brief.md) · [规则实现](scripts/blind_rules.py)
+
+~~~sh
+python -B -X utf8 scripts/blind.py bank 雨夜
+python -B -X utf8 scripts/blind.py doctor
+~~~
+
+摄影样张取自 [Poly Haven 摄影资产](https://polyhaven.com/hdris)，遵循其 [CC0 素材许可](https://polyhaven.com/license)。该素材许可仅说明摄影样张的来源和使用条件。
 
 [使用痕迹](references/18-wear.md) · [独立实渲](references/19-regions.md) · [全图放大复核](references/20-final-zoom.md) · [评分细则](references/06-review.md)
 
@@ -197,7 +218,7 @@ python -B -X utf8 scripts/print_density.py check ../shot/final_300ppi.png ../sho
 
 **为什么没有直接开始整图渲染？**
 
-正式任务需要同机位的 16 区实渲记录和逐件评分。改动过工程或原图后，按提示重新检查受影响的证据。
+正式任务需要同机位的 16 区实渲记录和独立签发的逐件评分。先运行 `python -B scripts/blind.py doctor` 核对签发端。改动过工程或原图后，按提示重新检查受影响的证据。
 
 **可以只出 Blender 背景吗？**
 
