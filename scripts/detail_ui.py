@@ -1,0 +1,79 @@
+"""Offline viewer for the sixteen real exposure files and their review sheet."""
+import html,json,os
+from pathlib import Path
+from urllib.parse import quote
+import detail_gate as gate
+
+def url(rel):
+    return quote(str(rel).replace('\\','/'),safe='/._-')
+
+def make(root,result,template=None,previous=None,summary=None,mini=None,external=None):
+    root=Path(root).resolve()
+    c=gate.load(root/'tiles.json')
+    j=gate.load(root/'review.json')
+    inv=gate.load(root/'subjects.json')
+    by={x['id']:x for x in inv['objects']}
+    joined=gate.merged_items(j,by)
+    if template is None:template=Path(__file__).resolve().parent.parent/'assets'/'detail.html'
+    if previous:
+        previous=Path(previous).resolve()
+        old=gate.load(previous/'tiles.json')
+        gate.require(old.get('kind')=='grid4' and old['camera']['size']==c['camera']['size'] and
+            old['camera']['frame']==c['camera']['frame'] and old['camera']['world_matrix']==c['camera']['world_matrix']and
+            old['camera']['lens']==c['camera']['lens'] and old['camera']['focus']==c['camera']['focus']
+            and all(old['camera'].get(k)==c['camera'].get(k) for k in ('shift','sensor','pixel_aspect','projection','aperture','dof','blur')) and
+            old['padding']==c['padding'],'Use the same saved camera for comparisons')
+    def notes(record,prefix):
+        k=record['id']
+        problems=[]
+        for name,why in zip(gate.FIELDS,('位置与接触','建模精度','材质与光影','使用痕迹')):
+            v=record.get(name)
+            if type(v) not in (int,float):problems.append(why+'待评')
+            elif not result['threshold']<=v<=10:problems.append(why+'未达标')
+        if not record.get('note'):problems.append('缺观察依据')
+        problems.extend(map(str,record.get('issues')or []))
+        if not problems and (prefix,k) in unresolved:problems.append('还需补充关联证据或处理工程问题')
+        stamp=record.get('wear_detail') or {}
+        amount={'light':'轻微','moderate':'适中','heavy':'明显'}.get(stamp.get('intensity'),'待定')
+        detail='痕迹 · '+amount+'　'+str(stamp.get('location')or '位置待查')+'。'+str(stamp.get('cause')or '原因待查')+'。保留 '+str(stamp.get('protected')or '保护区域待查')+'。'
+        return dict(id=k,s=[record.get(v)for v in gate.FIELDS],note=record.get('note',''),wear=detail,
+           bad=problems,ok=not problems)
+    unresolved=set()
+    for e in result['errors']:
+        token=e.rsplit(' · ',1)[0].split(' ',1)
+        if len(token)==2:unresolved.add(tuple(token))
+    cam=c['camera'];title=Path(c['source_name']).stem+' · 逐区审片'
+    m=dict(title=title,meta='%s　·　%d × %d　·　第 %d 帧　·　%s / %s'%(cam['camera'],*cam['size'],cam['frame'],c['name'],c['backend']),
+       shot='%s 采样上限 · %s'%(c['samples'],'硬件光追已开启' if all(r.get('hardware_rt')is True for r in c['rows'])else '未使用已核实的硬件光追'),
+       note='行按 A 至 D 从上往下，列按 1 至 4 从左往右。每格单独追踪光线，保留相邻画面。位置、建模、材质和使用痕迹取最低分。',
+       author=j.get('reviewer',''),limits=(j.get('limits')or '')+' '+(j.get('inventory_note')or ''),before=bool(previous),passed=result['passed'],
+       threshold=result['threshold'],okzones=result['passed_count']['zones'],okitems=result['passed_count']['items'],
+       links=[['逐区记录','tiles.json'],['物件清单','subjects.json'],['自评原表','review.json'],['核验清单','check.json']],
+       proof={},zones=[],items=[])
+    lookup={r['id']:r for r in j['zones']}
+    for i,shot in enumerate(c['rows']):
+        cr=lookup[shot['id']]
+        p=notes(cr,'zones')
+        p.update(name=cr.get('title',''),core=shot['core'],rect=shot['rect'],size=shot['size'],pic=url(shot['file']))
+        if mini:p['small']=mini(root,shot)
+        if previous:
+            x=old['rows'][i]
+            gate.require(x['id']==p['id'] and x['rect']==p['rect'] and gate.hashfile(gate.safe(previous,x['file']))==x['sha256'],'Invalid earlier image')
+            p['old']=url(os.path.relpath(previous/x['file'],root))
+            if mini:p['oldSmall']=mini(previous,x)
+        m['zones'].append(p)
+    for rec in joined:
+        meta=by[rec['id']]
+        p=notes(rec,'items')
+        p.update(name=meta.get('name')or meta['id'],g=rec.get('group') or meta.get('group')or '其他物件',
+          src=meta.get('source')or meta.get('type')or '场景物件',z=rec['zones'],refs=rec['proof'])
+        m['items'].append(p)
+    for key,row in j.get('proof',{}).items():
+        m['proof'][key]=dict(url=url(row['file']),label=row.get('title')or key,
+            pic=Path(row['file']).suffix.lower()in('.png','.jpg','.jpeg','.webp'))
+    if external:external(m)
+    if summary:m['history']=summary
+    payload=json.dumps(m,ensure_ascii=False,allow_nan=False,separators=(',',':')).replace('<',r'\u003c').replace('>',r'\u003e').replace('&',r'\u0026')
+    text=template.read_text('utf-8')
+    gate.require(text.count('@@DATA@@')==1 and text.count('@@TITLE@@')==1,'Unexpected HTML template')
+    return text.replace('@@TITLE@@',html.escape(m['title'])).replace('@@DATA@@',payload).encode('utf-8')
