@@ -1,0 +1,2 @@
+81edf74ff544581503c9760e7ce5c5ab6a77e7beb5c594de41f5b9ed95f6249d  cos-backplate-lab-v1.2.3-github.zip
+f5747f613bea7a3dbbfdf26f789e6b86c75d8f27d66ece3f78fedca46280296d  cos-backplate-lab-v1.2.3.zip
