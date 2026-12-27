@@ -1,6 +1,8 @@
 # 精雕后的装配检查
 
-适合带安装关系、机械连接、成组重复件或软装的镜头。把结果留在工程里。任何一组结构通过，都不能给作品增加审美分。正式放行仍需[逐区实渲](19-regions.md)、[独立盲审](blind-review.md)和[原寸复查](20-final-zoom.md)。
+> **两种方式共用制作方法。** 先按[项目清单](review-modes.md)确定工具。下文根目录的审片命令、签发和独立盲审指新版严格。选择原版快速时用 [quick](quick-review.md) 里的表格和图证要求，使用 review_flow.py 统一入口，跳过签发服务。
+
+适合带安装关系、机械连接、成组重复件或软装的镜头。把结果留在工程里。任何一组结构通过，都不能给作品增加审美分。正式放行仍需按[所选模式](review-modes.md)完成逐区实渲、看图审片和[原寸复查](20-final-zoom.md)。
 
 ## 从镜头决定要查什么
 
@@ -15,7 +17,7 @@
 blender -b --factory-startup --disable-autoexec --python-exit-code 7 room.blend --python scripts/assembly_scene.py -- --out room-fit-01.json
 ```
 
-看到 `ASSEMBLY_OK` 表示清单中的测量在约定范围内。未找到物件、拓扑变化、越界或缺少定位依据时检查失败。先看报告的 `issues` 和 `reason`。自动采集时在对应尝试目录查看 `assembly.json`。成功时在分格页面展开“装配实测”。数值不会覆盖原始盲审结果。重试使用新目录。
+看到 `ASSEMBLY_OK` 表示清单中的测量在约定范围内。未找到物件、拓扑变化、越界或缺少定位依据时检查失败。先看报告的 `issues` 和 `reason`。自动采集时在对应尝试目录查看 `assembly.json`。成功时在分格页面展开“装配实测”。结构量测不能替代视觉审片。重试使用新目录。
 
 ## 标记、方向与测量单位
 
@@ -63,7 +65,7 @@ blender -b --factory-startup --disable-autoexec --python-exit-code 7 room.blend 
 
 - `loose-hanger` 表示挂点移动超限，`wrong-fall` 表示落差不符，`cloth-penetration` 表示至少一处压入超过容差。先看 `max_sink_mm` 和 `section_samples`，再在该物件的侧面或剖面定位。修改后重新测量。
 - `not-measured` 表示挂点、几何或测量条件不足。先读 `reason`。固定权重被修改器改变、整片未挂住、零面积三角形等都要先处理。
-- `max_sink_mm` 仅为采样到的最大值。交截补测数量不代表穿透次数。用 `contact_precision_mm` 核对几何数值精度，容差接近该值时改用局部测量体和放大剖面。单帧抽样无法证明所有位置、其他帧、自碰撞或动态角色衣料都正常。分区实渲和独立审片仍须完成。
+- `max_sink_mm` 仅为采样到的最大值。交截补测数量不代表穿透次数。用 `contact_precision_mm` 核对几何数值精度，容差接近该值时改用局部测量体和放大剖面。单帧抽样无法证明所有位置、其他帧、自碰撞或动态角色衣料都正常。分区实渲和已选方式的审片仍须完成。
 
 ## 可选的建模助手
 

@@ -1,4 +1,4 @@
-"""Package only the explicitly listed public files into two reproducible archives."""
+"""Package only the explicitly listed public files into a single reproducible installation archive."""
 import argparse
 import ast
 import hashlib
@@ -10,7 +10,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parents[1]
 NAME = 'cos-backplate-lab'
-VERSION = '1.2.3'
+VERSION = '1.2.4'
 LIST = ROOT / 'tools' / 'release-files.txt'
 REPO_ONLY = {'.gitignore', '.gitattributes', 'tools/bundle.py', 'tools/release-files.txt'}
 DOC_ART = 'docs/capabilities-zh.png'
@@ -46,6 +46,12 @@ def approved_files():
                       'scripts/recast_mesh.py', 'scripts/recast_source_blender.py',
                       'SKILL.md', 'README.md', 'agents/openai.yaml', 'assets/review.html',
                       'assets/detail.html', 'scripts/blender_print.py', 'scripts/print_density.py',
+                      'scripts/review_flow.py','scripts/review_picker.py','tests/review_choice.py',
+                      'references/review-modes.md','references/quick-review.md',
+                      'quick/scripts/review_page.py','quick/scripts/detail_gate.py','quick/scripts/detail_ui.py',
+                      'quick/scripts/review.py','quick/scripts/review_grid.py','quick/scripts/final_zoom.py',
+                      'quick/scripts/assembly_scene.py','quick/scripts/cloth_fit.py','quick/scripts/gpu_render.py',
+                      'quick/assets/detail.html','quick/assets/review.html','quick/templates/delivery.json',
                       'scripts/auto_blind.py', 'scripts/review_grid.py',
                       'scripts/codex_selection.py',
                       'scripts/review_identity.py',
@@ -104,7 +110,7 @@ def install_files(data):
 def pack(path, files):
     with ZipFile(path, 'x') as bundle:
         for name, body in sorted(files.items()):
-            item = ZipInfo(f'{NAME}/{name}', date_time=(2026, 12, 27, 0, 0, 0))
+            item = ZipInfo(f'{NAME}/{name}', date_time=(2026, 12, 28, 0, 0, 0))
             item.create_system = 3
             item.external_attr = 0o100644 << 16
             bundle.writestr(item, body, compress_type=ZIP_DEFLATED, compresslevel=9)
@@ -124,13 +130,10 @@ def main():
         parser.error('Choose an unused directory outside the repository')
     payload = approved_files()
     out.mkdir(parents=True)
-    sums = []
-    for suffix, files in (('-github', payload), ('', install_files(payload))):
-        dest = out / f'{NAME}-v{VERSION}{suffix}.zip'
-        digest = pack(dest, files)
-        sums.append(digest + '  ' + dest.name)
-        print(dest.name, len(files), digest)
-    (out / 'SHA256SUMS.txt').write_text('\n'.join(sums)+'\n', encoding='utf-8', newline='\n')
+    files=install_files(payload)
+    dest=out/f'{NAME}-v{VERSION}.zip'
+    digest=pack(dest,files)
+    print(dest.name,len(files),digest)
 
 
 if __name__ == '__main__':

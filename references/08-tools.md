@@ -1,10 +1,12 @@
 # 工具手册
 
-开始实拍验收前看[自动审片与服务配置](auto-review.md)，由本包的 [auto_blind.py](../scripts/auto_blind.py) 读取用户所选模型，提交匿名证据、复核和验签。
+> **两种方式共用制作方法。** 先按[项目清单](review-modes.md)确定工具。下文根目录的审片命令、签发和独立盲审指新版严格。选择原版快速时用 [quick](quick-review.md) 里的表格和图证要求，使用 review_flow.py 统一入口，跳过签发服务。
+
+仅新版严格适用。开始实拍验收前看[自动审片与服务配置](auto-review.md)，由本包的 [auto_blind.py](../scripts/auto_blind.py) 读取用户所选模型，提交匿名证据、复核和验签。
 
 [装配、硬表面、节点排布与软装](22-assembly.md)　先在副本登记要测量的结构。程序读取当帧的实际几何，检查失败先返修。
 
-开工先读[独立盲审与签发](blind-review.md)。每个阶段先匿名送审、验签入表，再运行下列出片与验证命令。
+仅新版严格适用。开工先读[独立盲审与签发](blind-review.md)。每个阶段先匿名送审、验签入表，再运行下列出片与验证命令。
 
 [印刷出图与检查](21-print.md)　用 [print_density.py](../scripts/print_density.py) 的 `check` 回读正式 PNG、PSD 的横纵 300 PPI 与打印尺寸。用 `export` 将外部显影图另存为 300 PPI 交付文件。
 

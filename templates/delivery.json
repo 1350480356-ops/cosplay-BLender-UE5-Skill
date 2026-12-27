@@ -113,5 +113,6 @@
   "zoom": {
     "before": "",
     "caption": ""
-  }
+  },
+  "review_mode": "strict"
 }

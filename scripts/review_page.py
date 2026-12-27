@@ -23,6 +23,7 @@ import blind
 import verify_dual
 import final_zoom
 import review_grid as rg
+import review_flow
 import print_density
 
 ROOT = HERE.parent
@@ -348,7 +349,8 @@ class Page:
                          np.array_equal(sample,base[y:v,x:u]), name+' 与主图对应区域像素不同')
                     pic['checked'] = True
             elif kind=='structure':
-                need(f!=self.path(self.key('final')),'结构图不能用成片顶替')
+                if self.j.get('scope')!='stage' or self.key('final'):
+                    need(f!=self.path(self.key('final')),'结构图不能用成片顶替')
             elif kind=='masks':
                 need(f.suffix.lower()=='.png','交付选区须为 PNG')
                 pic['print']=print_density.check(f)
@@ -671,6 +673,7 @@ class Page:
             d[k] = self.test(label,text,j.get(k),label) or ''
         d['subtitle'] = j.get('subtitle') or ''
         need(j.get('scope') in ('stage','scene'),'scope 只接受 stage 或 scene')
+        d['review_mode']='strict'
         d['target'] = self.test('目标',num,j.get('target',9),'加权门槛',9,10) or 9
         if j.get('scope')!='scene':
             self.issues.append('阶段交付 · 本次未按完整场景验收')
@@ -739,7 +742,7 @@ class Page:
         title = html.escape(str(d.get('name') or '项目')+' · 空景审片')
         document = MARK+template.replace('@@TITLE@@',title).replace('@@DATA@@',payload)
         data = document.encode('utf-8')
-        summary = dict(schema=SCHEMA, status=d['status'],passed=not self.issues,
+        summary = dict(schema=SCHEMA,review_mode='strict', status=d['status'],passed=not self.issues,
                        scope=self.j.get('scope'),name=d.get('name'),edition=d.get('edition'),shot=d.get('shot'),
                        engine=d.get('engine'),ue_requested=d.get('dual'),excluded=d['omitted'],
                        print=d['print'],zoom=final_zoom.report(d.get('zoom')),
@@ -781,6 +784,7 @@ def execute(action,cfg,base,name,spec):
             json.dump(spec,f,ensure_ascii=False,indent=2)
             f.write('\n')
     need(base.is_dir(),'找不到交付根目录')
+    need(review_flow.mode_of(spec)=='strict','请用清单标明的审片方式')
     page = Page(spec,base,out)
     page.write_zoom=action=='build'
     if action=='zoom':
@@ -848,8 +852,6 @@ def refresh_for_sheet(record, manifest=None):
         cfg = manifest.resolve()
         spec = read_json(cfg)
         base = cfg.parent
-        if a.grid is not None or 'COS_REVIEW_GRID' in os.environ:
-            spec['review_grid']=rg.label(rg.selection(a.grid))
         name = base/page_name(spec['name'])
         need(record.is_relative_to(base),'审片表不在清单对应的交付目录')
     code, result, out, report = execute('build',cfg,base,name,spec)
@@ -872,6 +874,10 @@ def main(argv=None):
     p.add_argument('--name')
     p.add_argument('--edition',default='V01')
     p.add_argument('--shot',default='主机位')
+    m = p.add_mutually_exclusive_group()
+    m.add_argument('--review-mode',help='Choose quick (原版) or strict (新版). No implicit default for a new project.')
+    m.add_argument('--dialog',action='store_true',help='Open the offline review picker before creating anything.')
+    p.add_argument('--target',type=float,default=9,help='Project score target in [9,10]')
     p.add_argument('--grid',help='Number of regions or columns x rows for this edition. Optional when inheriting a native capture.')
     for mode in ('build','check','zoom'):
         q = modes.add_parser(mode)
@@ -883,14 +889,25 @@ def main(argv=None):
     if init:
         base = a.directory.resolve()
         cfg = base/'审片清单.json'
+        need(not cfg.exists(),'这个版本已有清单，请用 review_flow.py status 查看原选择。切换请另建版本。')
+        need(not base.is_relative_to(ROOT),'项目须建在技能目录外')
+        need(9 <= a.target <= 10,'目标应在 9 到 10 分之间')
+        mode=review_flow.initial_choice(a.review_mode,a.dialog,a.name or base.name)
+        if mode is None:return 2
+        print('REVIEW_MODE',mode,review_flow.LABELS[mode],flush=True)
+        if mode=='quick':
+            params=['init',base,'--name',a.name or base.name,'--edition',a.edition,'--shot',a.shot,'--target',str(a.target)]
+            if a.grid is not None:params+=['--grid',a.grid]
+            return review_flow.local_page(params)
         spec = read_json(ROOT/'templates/delivery.json')
         spec.update(name=a.name or base.name,edition=a.edition,shot=a.shot)
-        if a.grid is not None or 'COS_REVIEW_GRID' in os.environ:
-            spec['review_grid']=rg.label(rg.selection(a.grid))
+        spec.update(review_mode='strict',target=a.target,review_grid=rg.label(rg.selection(a.grid)))
         name = base/page_name(spec['name'])
     else:
         cfg = a.manifest.resolve()
         spec = read_json(cfg)
+        if review_flow.mode_of(spec)=='quick':
+            return review_flow.local_page(list(sys.argv[1:] if argv is None else argv))
         base = (a.root or cfg.parent).resolve()
         name = a.out.absolute() if a.out else base/page_name(spec['name'])
     code,summary,out,report = execute(a.action,cfg,base,name,spec)

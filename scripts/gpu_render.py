@@ -348,6 +348,7 @@ class Run:
                 if a.action=='render' and a.task=='tiles':
                     directory=(self.root/event['output']).parent
                     review=gate.prepare(directory)
+                    review['minimum']=getattr(a,'minimum',9)
                     gate.write(directory/'review.json',review)
                     checks=gate.verify(directory,a.scene,a.frame)
                     html=gate.page(directory,checks)
@@ -432,7 +433,12 @@ def main(argv):
             a.task='tiles'
         if a.task=='tiles':
             try:
-                setting=gate.load(a.grid_from).get('review_grid') if a.grid_from else a.grid
+                manifest=gate.load(a.grid_from) if a.grid_from else {}
+                if manifest.get('schema')=='cos-classic-delivery-1' or manifest.get('review_mode','strict')!='strict':
+                    raise ValueError('原版使用 scripts/review_flow.py tiles 读取清单')
+                setting=manifest.get('review_grid') if a.grid_from else a.grid
+                a.minimum=manifest.get('target',9)
+                if type(a.minimum)not in (int,float) or not 9<=a.minimum<=10:raise ValueError('目标应在 9 到 10 分之间')
                 a.grid=gate.rg.selection(setting)
             except (OSError,ValueError,AttributeError) as e:
                 p.error('Invalid review grid: '+str(e))

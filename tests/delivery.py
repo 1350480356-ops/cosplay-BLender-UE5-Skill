@@ -21,13 +21,13 @@ with tempfile.TemporaryDirectory() as folder:
     root=Path(folder)
     for n in ['山林 01','夜岸 #2']:
         project=root/n
-        run('review_page','init',project)
+        run('review_page','init',project,'--review-mode','strict')
         page=project/(n+'_审片.html')
         spec=project/'审片清单.json'
         status=project/(n+'_审片_核验.json')
         check(page.is_file() and not json.loads(status.read_text('utf8'))['passed'],'missing draft or false pass')
         run('review_page','check',spec,expect=2)
-        run('review_page','init',project,expect=1)
+        run('review_page','init',project,'--review-mode','strict',expect=1)
         current=page.read_bytes()
         page.write_text('manually changed',encoding='utf8')
         run('review_page','build',spec,expect=1)

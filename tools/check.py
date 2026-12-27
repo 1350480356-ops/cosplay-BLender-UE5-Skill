@@ -1,4 +1,4 @@
-"""Run isolated protocol tests with system OpenSSH and throwaway keys. No scene is opened."""
+"""Check both modes in isolated folders. Strict tests use system OpenSSH and throwaway keys. No real project or remote reviewer."""
 import argparse
 import importlib
 from pathlib import Path
@@ -7,8 +7,8 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-CORE = ("grid_layout", "smoke", "delivery", "devices", "light_response", "studio", "regions", "print_output", "blind_review", "assembly", "cloth_report", "codex_review")
-IMAGE = ("final_zoom","blind_flow","review_packets")
+CORE = ("review_choice", "quick/grid_layout", "quick/regions", "quick/frame", "grid_layout", "smoke", "delivery", "devices", "light_response", "studio", "regions", "print_output", "blind_review", "assembly", "cloth_report", "codex_review")
+IMAGE = ("quick/final_zoom", "final_zoom","blind_flow","review_packets")
 MODULES = ("numpy", "cv2", "OpenEXR", "PyOpenColorIO", "PIL.Image", "psd_tools")
 
 
@@ -33,7 +33,8 @@ def main():
     failed = []
     with tempfile.TemporaryDirectory(prefix="cos-check-") as scratch:
         for test in runs:
-            target = ROOT / "tests" / f"{test}.py"
+            target = (ROOT / 'quick' / 'tests' / (test.split('/')[1]+'.py') if test.startswith('quick/')
+                      else ROOT / 'tests' / f'{test}.py')
             print(f"--- {test} ---", flush=True)
             try:
                 proc = subprocess.run([sys.executable, "-B", "-X", "utf8", str(target)],

@@ -57,9 +57,12 @@ dialog{background:#101819;color:var(--ink);border:1px solid var(--line);width:mi
 .assyRow span:first-child{color:var(--sea)}
 .assyRow span:last-child{font-variant-numeric:tabular-nums}
 @media(max-width:760px){.assyRow{grid-template-columns:76px 1fr;gap:5px}.assyRow span:last-child{grid-column:1/-1}}
+.reviewMethod{flex-basis:100%;grid-column:1/-1;width:fit-content;max-width:100%;box-sizing:border-box;font-size:12px;line-height:1.55;letter-spacing:.06em;color:#c2e2d7;background:#193732;border:1px solid #38534a;border-radius:5px;padding:5px 10px;margin-bottom:10px;overflow-wrap:anywhere}
 </style>
 </head><body><main>
-<header class="header"><div><div class="eyebrow">环境制作　/　正式渲染前</div><h1 id="title"></h1><div class="minor" id="meta"></div></div>
+<div class="reviewMethod" data-review-mode="strict">新版严格审片 · 独立判读与复核签发</div>
+<header class="header">
+<div><div class="eyebrow">环境制作　/　正式渲染前</div><h1 id="title"></h1><div class="minor" id="meta"></div></div>
 <div class="status"><div><span class="minor">分区通过</span><b id="zcount"></b></div><div><span class="minor">物件与部件通过</span><b id="icount"></b></div><div><span class="minor">当前状态</span><b id="mainstatus"></b></div></div></header>
 <div class="row headnote"><div><h2 id="regionsTitle">分区实渲</h2><p class="minor" id="caption"></p></div><div class="tools" id="modes"><button class="tab" id="now" aria-pressed="true">本轮</button><button class="tab" id="prevImage" aria-pressed="false">修订前</button></div></div>
 <div class="layout" id="look"><div><div id="sheet" aria-label="点击查看局部"></div><div class="row sheet-footer"><span class="minor" id="tech"></span><a id="orig" target="_blank" rel="noopener">打开局部原图 ↗</a></div>

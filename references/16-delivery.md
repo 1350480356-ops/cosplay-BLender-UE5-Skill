@@ -1,5 +1,7 @@
 # 每次项目交付都生成离线审片页
 
+> **两种方式共用制作方法。** 先按[项目清单](review-modes.md)确定工具。下文根目录的审片命令、签发和独立盲审指新版严格。选择原版快速时用 [quick](quick-review.md) 里的表格和图证要求，使用 review_flow.py 统一入口，跳过签发服务。
+
 [印刷规格](21-print.md)从实际文件读取。成片、净底和 UE5 成片使用 300 PPI 的 PNG。PSD 和独立选区也需通过密度检查。审片清单的 `preview` 可继续使用小图。检查报告中的 `print` 记录各项的密度和厘米尺寸。
 
 一项目一套审片入口。项目下有多个独立机位、版本或分开交付的场景时，每套交付目录各有自己的页面。命名和参数全部来自本次项目。每个版本保留清单、HTML、核验记录和页面引用的相对目录。不要把项目文件写回技能目录。
@@ -9,20 +11,20 @@
 从本技能根目录运行。下例把一套交付物放在 `../project`。先用 `init` 建页，再按本次拍摄结果更新它生成的 `审片清单.json`。先给出实际的项目名、版本、机位，避免后面混用。已有本版本清单时从填写和复核开始。新版本用新目录。旧页如果需要保留，不在原路径覆盖。
 
 ~~~sh
-python -B -X utf8 scripts/review_page.py init ../project --name "我的场景" --edition V01 --shot "主机位"
+python -B -X utf8 scripts/review_flow.py init ../project --dialog --name "我的场景" --edition V01 --shot "主机位"
 ~~~
 
 开工后先记录交付范围、是否选用 UE5、要求的分数和构图。拍早期试片，保留固定机位。布景过程中采集灰模、侧视结构和接景站位，正式出片后制作干净底图、选区和原寸裁片。填好[单图记录](../templates/review.json)与[资产表](../templates/assets.csv)。按[全图分区放大精修](20-final-zoom.md)运行 zoom，逐格打开原寸图、记录复核结论。修改后再运行 build 与 check。
 
 ~~~sh
-python -B -X utf8 scripts/review_page.py zoom ../project/审片清单.json
+python -B -X utf8 scripts/review_flow.py zoom ../project/审片清单.json
 # 按 ZOOM_READY 路径填写精修复核.json 后继续
-python -B -X utf8 scripts/review_page.py build ../project/审片清单.json
-python -B -X utf8 scripts/review_page.py check ../project/审片清单.json
+python -B -X utf8 scripts/review_flow.py build ../project/审片清单.json
+python -B -X utf8 scripts/review_flow.py check ../project/审片清单.json
 ~~~
 
 - `init` 先产生可打开的待补页面。初始化成功的退出码 0 只表示建页成功。
-- `zoom` 读取正式原图，按完整像素按布局分区。准备裁片后按[盲审流程](blind-review.md)独立逐格复核并验签。换源图后旧记录不再适用。
+- `zoom` 读取正式原图，按完整像素按布局分区。准备裁片后，原版逐格看图自评，新版按[盲审流程](blind-review.md)逐格复核并验签。换源图后旧记录不再适用。
 - `build` 读取磁盘上的证据，生成 `<项目名>_审片.html` 和 `<项目名>_审片_核验.json`。只刷新本工具生成、未手改且同项目同版本同机位的文件。改了图、表格或模板就重建。
 - `check` 只读重算文件哈希、机位、图证、分值与页面内容。两步均返回 0 且最后显示 `PAGE_OK` 后才可按页面标明的范围报告验收。2 代表阶段页、资料不合格、缺页或内容过期。1 代表调用或输入异常。收到错误时先查具体项目并修复，不能靠删掉要求或虚填数据过关。
 - `scope` 正式场景填 `scene`。进度、单项结果和中途试片用 `stage`，同样生成 HTML，页面标出未完成项。禁止把阶段结果报作完整成片。只读咨询不擅自创建工程。暂停后不继续提交新渲染。
@@ -66,4 +68,4 @@ python -B -X utf8 scripts/review_page.py check ../project/审片清单.json
 2. 仅当用户明确不需要某类交付物或项目客观不适用时，才在 `excluded` 中用键和值说明原因。场景仍须提供可核验的工程与独立局部记录。可列 `clean`、`psd`、`exr`、`clay`、`stereo`、`masks`、`station`、`rig`、`revision`、`structure`。`rig` 仅豁免单灯测量，有实际灯位仍可填写。页面始终保留入口和范围说明。缺资料、时间不足或分数不够不能作为豁免理由。HTML 本身不可排除。
 3. 常规 [review.py](../scripts/review.py) 会寻找当前目录或近层父目录的 `审片清单.json` 并刷新页面。旧项目缺少清单时在评分表目录自动补建，表在 `04_审片`、`审片`、`review` 或 `reviews` 时用上一级。已有清单要显式绑定当前评分表。可用 `--delivery` 指定清单。`--sheet-only` 只用于准备过程中的只读算分，不能替代项目验收。
 4. 用实际浏览器打开交付目录的页面，确认七个入口、拖动对照、标尺可见、横移与前后切换、遮挡提示、视差、选区原图、灯距切换、局部原尺寸、评分与文件链接。至少核对桌面与窄屏。归档移动后再运行 `check`，保留目录层级。
-5. 最终回复第一项给出每个项目的审片 HTML 路径，再列主图、净底、工程、分层、接景要点、改动、各实拍版本的独立审片分数、验收记录及局限。明确标出阶段页或暂缺项。仅报告核验后的独立分数，数据核验不能替代美术判断。
+5. 最终回复第一项给出每个项目的审片 HTML 路径，再列主图、净底、工程、分层、接景要点、改动、各实拍版本所用方式和对应分数、验收记录及局限。明确标出阶段页或暂缺项。明确区分制作方自评和独立评分，数据核验不能替代美术判断。

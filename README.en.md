@@ -1,6 +1,6 @@
 # COS Backplate Lab
 
-**[Download v1.2.3](https://github.com/1350480356-ops/cosplay-BLender-UE5-Skill/releases/download/v1.2.3/cos-backplate-lab-v1.2.3.zip)** · [Source package](https://github.com/1350480356-ops/cosplay-BLender-UE5-Skill/releases/download/v1.2.3/cos-backplate-lab-v1.2.3-github.zip) · [SHA-256 checksums](https://github.com/1350480356-ops/cosplay-BLender-UE5-Skill/releases/download/v1.2.3/SHA256SUMS.txt) · [Release notes](https://github.com/1350480356-ops/cosplay-BLender-UE5-Skill/releases/tag/v1.2.3)
+**[Download v1.2.4](https://github.com/1350480356-ops/cosplay-BLender-UE5-Skill/releases/download/v1.2.4/cos-backplate-lab-v1.2.4.zip)** · [Release notes](https://github.com/1350480356-ops/cosplay-BLender-UE5-Skill/releases/tag/v1.2.4) · [Previous version](https://github.com/1350480356-ops/cosplay-BLender-UE5-Skill/releases/tag/v1.2.3)
 
 [简体中文](README.md) · [Setup](#setup) · [Example](#example) · [Print output](#print-output) · [Changes](CHANGELOG.md)
 
@@ -8,18 +8,26 @@
 
 The workflow covers camera matching, scene assembly, material wear, Cycles lighting, optional UE5 retakes, and an offline review page. Most of the field guides and the review interface are in Simplified Chinese.
 
-## Regional review in v1.2.3
+## Choose how to review a project
 
-New projects default to **four regions, two columns by two rows**. Ask your agent for nine regions or a particular layout. For example, `--grid 3x2` captures three columns by two rows. `--grid 16` selects the original 4×4 layout. The same layout is used for the camera exposures, independent scoring and native final crops. Object checks and score thresholds stay in force.
+Version 1.2.4 ships both options in **one ZIP**. The agent asks once when starting a new project edition. You can also specify the mode in your request.
+
+| Mode | When to use it | Review process |
+|---|---|---|
+| **Original · Quick** | Drafts and fast iterations | The current session visually reviews four rendered regions, each item, each frame and native crops. No separate signing service is needed. |
+| **New · Strict** | Scenes that need a closer inspection of materials, connections and fine detail | Independent Codex review and countersigning, followed by repairs and new exposures. Complex projects may take **well over ten hours** and use the signed-in account's Codex quota. |
+
+Both keep cloth simulation, mechanical assembly checks, fine part modeling, physical wear, GPU checks, 300 PPI export and an offline review page. Both start at 2×2. Quick uses a fixed four-cell layout. Strict also supports custom layouts. Time and results vary by project.
 
 ~~~sh
-python -B -X utf8 scripts/review_page.py init ../job --grid 3x2
-python -B -X utf8 scripts/gpu_render.py render ../job/regions --scene ../job/set.blend --task tiles --grid-from ../job/审片清单.json
+python -B -X utf8 scripts/review_flow.py init ../scene-v01 --dialog
 ~~~
 
-Use `--grid` or `--grid-from` when collecting regions. A number selects the closest factor pair, wider side first. You can also set `COS_REVIEW_GRID` for new projects. Each layout supports 2 to 256 regions and up to 21 rows. The project manifest uses `review_grid`. For an existing capture keep the original layout. Start a new edition to change it. Upgrade the Windows issuer with `supervisor/Setup.ps1 -Upgrade` when idle and run `doctor` before a new review. Old 4×4 receipts remain verifiable.
+For a terminal or a headless workflow, replace `--dialog` with `--review-mode quick` or `--review-mode strict`. Closing the picker cancels setup. The selection is stored in the project manifest and reused on resume. Existing v1.2.3 signed projects stay in Strict. To change modes, start another edition and collect fresh evidence.
 
-## Automatic review
+[Workflow](references/review-modes.md) · [Quick scoring](references/quick-review.md) · [Strict service](references/auto-review.md)
+
+## Set up automatic review for Strict only
 
 The ZIP includes the Codex client, Windows supervisor source, and [setup guide](references/auto-review.md). No other installation of this skill is needed. On x64 Windows, use the official Codex desktop app, a signed-in ChatGPT account, the system OpenSSH client, PowerShell 7.2+ and the .NET Framework x64 compiler. From the extracted skill directory a supervisor can run `pwsh -NoProfile -File ./supervisor/Setup.ps1 -Prepare` to build and check the isolated runtime. It downloads two pinned Python dependencies unless provided locally. After reviewing the source, a supervising administrator uses `-Install` once to create a restricted, on-demand signing service. Use `-Upgrade` only for a compatible existing installation. The ZIP contains no accounts, private keys or trust store.
 
@@ -43,7 +51,7 @@ For a saved copy such as `room.blend`, place a project-specific `room.blend.fit.
 
 Declared checks run before region capture and are verified again before a final render. Previous projects without a plan keep their original workflow. Results describe measured geometry in one frame. The separate photographic review still determines release.
 
-## Independent review in v1.1
+## Independent assessment in Strict mode
 
 Use a fresh, isolated visual agent who did not build the scene. Give that agent only the anonymous packet. It records observations and defect levels against three separate photographic references for light, material response and depth. The builder cannot approve a shot by filling in numbers. The 28 offline [photo references](assets/photo-bench/gallery.html) comprise 12 flat camera photographs and 16 perspective views from photographed panoramas. The [catalog](assets/photo-bench/index.json) lists provenance and hashes. [Poly Haven CC0 asset terms](https://polyhaven.com/license) cover those photographs.
 
@@ -66,7 +74,7 @@ From the folder containing `SKILL.md`, run these commands with Python 3.11 or ne
 ~~~sh
 python -B -X utf8 tools/check.py
 python -B -X utf8 scripts/shot_plan.py templates/one-photo.json
-python -B -X utf8 scripts/review_page.py init ../station-v01 --name Station --edition V01 --shot Main
+python -B -X utf8 scripts/review_flow.py init ../station-v01 --review-mode quick --name Station --edition V01 --shot Main
 ~~~
 
 The calibration example uses annotated lines and returns a 35 mm lens estimate. Open `../station-v01/Station_审片.html`. This first page lists outstanding evidence. Use a new output folder for a second run.
@@ -100,9 +108,9 @@ For an existing scene, request a new version with a locked camera and supply the
 
 ## What gets checked
 
-- **Before the full frame** the renderer captures four independent regions by default, with a margin around each. Review placement, geometry, surfaces and wear for each region and identifiable prop. Every rating must reach 9.0 out of 10. Correct the scene and repeat failed checks.
+- **Before the full frame**, both modes inspect independent camera regions and the geometry, support, materials and wear of individual items. Every local component must reach at least 9.0.
 - **At handoff** the workflow checks the actual full-size files again using the same grid. Open the local review page to inspect details at 1×, 2× or 4×, compare revisions, check proposed foot and head positions, and inspect masks.
-- **Scoring** depends on a reviewer inspecting the evidence. The tools verify signatures, evidence, measurements and deductions. Passing the tests does not guarantee an artistic score.
+- **Scoring** in Quick uses eight weighted whole-frame categories with a minimum of 8.5 per category and 9.0 overall. Strict requires an independent review, at least 9.0 in each category and 9.0 overall. Both apply higher requested targets and enforce all technical checks.
 
 Use `python -B -X utf8 scripts/gpu_render.py probe ../device-test` to test Cycles on a new device. Set `--blender` if Blender is outside PATH. Auto mode prefers confirmed hardware ray tracing, then a standard GPU and finally CPU rendering. Check the actual frame's `gpu.json`. UE5 checks its own rendering path.
 
