@@ -51,7 +51,7 @@ with tempfile.TemporaryDirectory() as temp, Trial() as trial:
     fail_read('verification must not create a missing grid')
     must(not (base/'04_审片').exists(),'read-only check')
     result=zoom.generate(page(),True)
-    must(not result['passed'] and len(result['rows'])==16 and result['files']==48,'false pass')
+    must(not result['passed'] and len(result['rows'])==4 and result['files']==12,'false pass')
     f=base/result['relative'];root=f.parent
     x=read_json(f)
     for tile in root.glob('*.png'):
@@ -68,23 +68,23 @@ with tempfile.TemporaryDirectory() as temp, Trial() as trial:
     write(f,x);stored=f.read_bytes()
     must(not zoom.generate(page(),False)['passed'],'a self-scored grid cannot pass')
     receipt,_,_=issue(trial,f,'zoom')
-    must(receipt['passed'] and receipt['count']==32,'missing signed verdict')
+    must(receipt['passed'] and receipt['count']==8,'missing signed verdict')
     x=read_json(f)
     stored=f.read_bytes()
     approved=zoom.generate(page(),False)
-    must(approved['passed'] and approved['done']==16,'complete fixture')
+    must(approved['passed'] and approved['done']==4,'complete fixture')
     must(zoom.generate(page(),True)==approved and stored==f.read_bytes(),'reset old records')
     for low in (9.1999, False, 10.01, '9.9', None):
-        x['zones'][8]['clean']['score']=low
+        x['zones'][0]['clean']['score']=low
         write(f,x);must(not zoom.generate(page())['passed'],'invalid score')
-    x['zones'][8]['clean']['score']=9.5
-    x['zones'][9]['issues']=['待返回工程修理']
+    x['zones'][0]['clean']['score']=9.5
+    x['zones'][1]['issues']=['待返回工程修理']
     write(f,x);must(not zoom.generate(page())['passed'],'open issue')
-    x['zones'][9]['issues']=[]
-    x['zones'][5]['rect'][0]+=1
+    x['zones'][1]['issues']=[]
+    x['zones'][2]['rect'][0]+=1
     write(f,x);fail_read('wrong coordinates')
     f.write_bytes(stored)
-    p=root/'C2_净底.png'
+    p=root/'B2_净底.png'
     old=p.read_bytes()
     png(p,zoom.decode(p)^1)
     fail_read('mismatched pixels')
@@ -100,7 +100,14 @@ with tempfile.TemporaryDirectory() as temp, Trial() as trial:
     spec['excluded']['clean']='Test one image'
     png(base/'before.png',np.zeros((9,13,3),'uint8'))
     single=zoom.generate(page(),True)
-    must(single['files']==16 and list(single['roles'])==['final'],'preview used to replace native pixels')
+    must(single['files']==4 and list(single['roles'])==['final'],'preview used to replace native pixels')
+    for layout,n in [('3x2',6),('2×3',6),(16,16)]:
+        spec['review_grid']=layout
+        extra=zoom.generate(page(),True)
+        must(extra['files']==n and len(extra['rows'])==n and extra['done']==0,'layout leaked into another sheet')
+        must(extra['relative']!=single['relative'],'reused main review')
+        must(zoom.generate(page())==extra,'stale alternate crop')
+    spec.pop('review_grid')
     spec['zoom']['before']='before.png';fail_read('mismatched prior resolution')
     spec['zoom']['before']='../leak.png';fail_read('file outside project')
     spec['zoom']['before']='';spec['files']['before']=''
@@ -112,4 +119,4 @@ with tempfile.TemporaryDirectory() as temp, Trial() as trial:
         t=zoom.generate(page(),True)
         must(t['checked_pixels']==width*height and not t['passed'],'bounds')
     print('OK  signed final and clean, unsigned high results rejected')
-    print('OK  native 4x4 crops, odd edges, optional layers, exact pixels, review lock, low score, missing or stale evidence')
+    print('OK  native 2x2, 3x2, 2x3 and 4x4 crops, odd edges, optional layers, exact pixels, review lock, low score, missing or stale evidence')

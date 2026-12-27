@@ -80,7 +80,7 @@ def unpack(stream,root):
             for info in archive.infolist():
                 n=info.filename
                 require(n in ('manifest.json','rubric.json','selection.json') or
-                        re.fullmatch(r'(?:[ABCD][1-4]|O\d{6}|S\d{5}|W\d+|whole|hero|ground|background|target|V[1-9](?:-[ABCD][1-4])?)\.png',n),
+                        re.fullmatch(r'(?:'+rg.CELL_PATTERN+r'|O\d{6}|S\d{5}|W\d+|whole|hero|ground|background|target|V[1-3](?:-'+rg.CELL_PATTERN+r')?)\.png',n),
                         '只接收匿名图证，禁止输入自评、历史回件、脚本或私钥')
                 require(info.compress_type==zipfile.ZIP_STORED and
                         info.file_size==info.compress_size and not (info.flag_bits&1)
@@ -93,9 +93,11 @@ def unpack(stream,root):
                         if not chunk:break
                         out.write(chunk)
 
+import review_grid as rg
+
 def verified_job(folder):
     manifest=read(folder/'manifest.json')
-    rules.exact(manifest,('schema','stage','binding','rules','images','subjects'),'包格式')
+    rules.exact(manifest,('schema','stage','binding','rules','images','subjects')+(('layout',)if 'layout'in manifest else ()),'包格式')
     stage=manifest['stage']
     require(stage in blind.LEVELS and manifest['schema']==rules.PROTOCOL
             and re.fullmatch('[0-9a-f]{64}',manifest['binding'])
@@ -115,14 +117,9 @@ def verified_job(folder):
     subjects=manifest['subjects']
     ids=[s['id']for s in subjects]
     require(ids and len(ids)==len(set(ids)),'重复或空白物件')
-    if stage=='detail':
-        require(ids[:16]==list(rules.GRID) and ids[16:]==['O%06d'%(i+1) for i in range(len(ids)-16)],
-                '十六区或物件编号不完整')
-    elif stage=='frame':
+    zone_ids=rg.check_packet(manifest)
+    if stage=='frame':
         require(ids==list(rules.WEIGHTS) and set(blind.FRAME_VIEWS)<=set(images),'整幅缺少维度或图证')
-    else:
-        require(len(ids)%16==0 and len(ids)<=48 and ids==['V%d-%s'%(i+1,k)
-                for i in range(len(ids)//16)for k in rules.GRID],'原寸复查分组不完整')
     for subject in subjects:
         code=subject['id']
         require(set(subject) in (set(('id','fields','proof','cross')),set(('id','fields','proof','cross','rect'))),'条目含额外字段')
@@ -132,7 +129,7 @@ def verified_job(folder):
                 '有条目缺图或检查维度异常')
         if stage=='frame':
             require(subject['proof']==list(blind.FRAME_VIEWS),'全图图证不齐')
-        if stage=='zoom' or code in rules.GRID:
+        if stage=='zoom' or code in zone_ids:
             require(subject['proof']==[code],'分区主证据错位')
         if 'rect' in subject:
             require(len(subject['rect'])==4 and all(type(v)is int and abs(v)<=1000000 for v in subject['rect']),'坐标无效')

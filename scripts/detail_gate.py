@@ -1,4 +1,4 @@
-"""Require 16 independently rendered camera regions and explicit per-subject review.
+"""Require all independently rendered camera regions and explicit per-subject review.
 Checks image evidence, grid geometry and independently signed observations.
 No image metric auto-awards a score. Requires Python 3.11+ and system OpenSSH for signature verification.
 """
@@ -8,7 +8,8 @@ sys.path.insert(0,str(Path(__file__).resolve().parent))
 import verify_dual
 import blind
 
-GRID=tuple(r+str(c) for r in 'ABCD' for c in range(1,5))
+import review_grid as rg
+GRID=rg.ids()
 FIELDS=('placement','geometry','surface','wear')
 SCHEMA='cos-detail-review-2'
 THRESHOLD=9.0
@@ -43,16 +44,11 @@ def safe(root,rel):
     require(p.is_relative_to(root) and p.is_file() and p.stat().st_size>0,'Missing evidence '+rel)
     return p
 
-def grid_for(w,h,pad):
-    require(type(w)is int and type(h)is int and w>=4 and h>=4 and type(pad)is int and 0<=pad<=min(w,h)//4,
-            'Invalid camera dimensions or border margin')
-    rows=[]
-    for j in range(4):
-        for i in range(4):
-            l,t,r,b=i*w//4,j*h//4,(i+1)*w//4,(j+1)*h//4
-            rows.append(dict(id=GRID[j*4+i],core=[l,t,r,b],
-                  rect=[max(0,l-pad),max(0,t-pad),min(w,r+pad),min(h,b+pad)]))
-    return rows
+def grid_for(w,h,pad,grid=None):
+    return rg.cells(w,h,pad,grid)
+
+def region_ids(capture):
+    return rg.ids(rg.captured(capture))
 
 def verify_assembly(subjects,scene,archive=False):
     """Reports are part of the hashed inventory. A file cannot be silently removed."""
@@ -79,8 +75,8 @@ def read_capture(folder,scene=None,frame=None,archive=False):
     tr=safe(root,'tiles.json')
     capture=load(tr)
     require(isinstance(capture,dict),'Missing capture data')
-    require(capture.get('schema')=='tile-run-1' and capture.get('kind')=='grid4'
-            and capture.get('status')=='ok' and capture.get('ok') is True
+    layout=rg.captured(capture)
+    require(capture.get('status')=='ok' and capture.get('ok') is True
             and not capture.get('through_glass') and capture.get('engine')=='CYCLES',
             'Need a completed camera border session')
     cam=capture['camera']
@@ -91,9 +87,9 @@ def read_capture(folder,scene=None,frame=None,archive=False):
     require(re.fullmatch('[a-f0-9]{64}',capture['source_sha256']),'Source fingerprint missing')
     if scene is not None:
         require(hashfile(scene)==capture['source_sha256'],'The saved scene has changed. Re-render the regions.')
-    expected=grid_for(w,h,capture['padding'])
+    expected=grid_for(w,h,capture['padding'],layout)
     files=set()
-    require(len(capture['rows'])==16,'Need 16 local exposures')
+    require(len(capture['rows'])==len(expected),'Missing or extra native camera regions')
     for exp,r in zip(expected,capture['rows']):
         key=exp['id']
         require(all(exp[k]==r[k]for k in ('id','core','rect')),'Wrong or stale border '+key)
@@ -115,6 +111,12 @@ def read_capture(folder,scene=None,frame=None,archive=False):
             and subjects['size']==cam['size'] and subjects['frame']==cam['frame'],'Inventory changed or belongs to another scene')
     if not archive or 'inventory_sha256' in capture:
         require(hashfile(ip)==capture.get('inventory_sha256'),'Inventory hash mismatch')
+    if capture['schema']=='tile-run-2':
+        require(subjects.get('grid')==rg.spec(layout),'Object inventory grid mismatch')
+    allowed=set(rg.ids(layout))
+    for o in subjects['objects']:
+        regions=o.get('zones',[])
+        require(type(regions) is list and len(set(regions))==len(regions) and set(regions)<=allowed,'Invalid object region')
     codes=[row['id']for row in subjects['objects']]
     require(codes and all(isinstance(k,str) and k.strip()for k in codes) and len(set(codes))==len(codes),'Empty inventory or duplicate objects')
     if not archive or 'object_count' in capture:
@@ -135,7 +137,7 @@ def prepare(folder):
         items.append(it)
     return dict(schema=SCHEMA,capture_sha256=hashfile(folder/'tiles.json'),
        inventory_sha256=hashfile(folder/'subjects.json'),minimum=9,reviewer='',limits='',
-       zones=[card(k) for k in GRID],items=items,parts=[],proof={},
+       zones=[card(k) for k in region_ids(c)],items=items,parts=[],proof={},
        inventory_note='',parts_reviewed=False)
 
 def merged_items(j,expected):
@@ -175,6 +177,7 @@ def scorecard(row,limit):
 def verify(folder,scene=None,frame=None,*,archive=False):
     folder=folder.resolve()
     capture,inv=read_capture(folder,scene,frame,archive=archive)
+    codes=region_ids(capture)
     records=safe(folder,'review.json')
     j=load(records)
     require(j.get('schema')==SCHEMA and j['capture_sha256']==hashfile(folder/'tiles.json') and
@@ -194,7 +197,7 @@ def verify(folder,scene=None,frame=None,*,archive=False):
     if j.get('parts_reviewed') is not True or not isinstance(j.get('inventory_note'),str) or not j['inventory_note'].strip():
         errors.append('Review merged assets and describe coverage')
     if not isinstance(j.get('reviewer'),str) or not j['reviewer'].strip():errors.append('Review author is missing')
-    for section,keys in [('zones',set(GRID)),('items',set(expected))]:
+    for section,keys in [('zones',set(codes)),('items',set(expected))]:
         names=[q['id']for q in (j['zones'] if section=='zones' else joined)]
         require(len(names)==len(keys)and set(names)==keys,'Missing or repeated '+section)
     docs=j.get('proof',{})
@@ -204,7 +207,7 @@ def verify(folder,scene=None,frame=None,*,archive=False):
         require(proof['sha256'] not in used,'Use the original proof key instead of repeating an image')
         used.add(proof['sha256'])
         p=safe(folder,proof['file'])
-        require(p.name not in {v+'.png' for v in GRID} and p.suffix.lower() in ('.png','.exr','.jpg','.webp','.jpeg','.json','.csv') and
+        require(p.name not in {v+'.png' for v in codes} and p.suffix.lower() in ('.png','.exr','.jpg','.webp','.jpeg','.json','.csv') and
                 p.name not in ('check.json','review.json','tiles.json','subjects.json') and
                 hashfile(p)==proof['sha256'],'Invalid supplementary evidence '+code)
     lows={}
@@ -218,7 +221,7 @@ def verify(folder,scene=None,frame=None,*,archive=False):
                 source=expected[key]
                 zones=row.get('zones',[])
                 proof=row.get('proof',[])
-                if not (isinstance(zones,list) and len(set(zones))==len(zones) and set(zones)<=set(GRID)
+                if not (isinstance(zones,list) and len(set(zones))==len(zones) and set(zones)<=set(codes)
                         and set(source.get('zones',[]))<=set(zones)):missing.append('linked regions')
                 if not (isinstance(proof,list) and set(proof)<=set(docs)):missing.append('proof')
                 if row.get('inspection') not in ('camera','supplement','both'):missing.append('inspection')

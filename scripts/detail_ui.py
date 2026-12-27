@@ -40,6 +40,7 @@ def assembly_panel(record):
 def make(root,result,template=None,previous=None,summary=None,mini=None,external=None):
     root=Path(root).resolve()
     c=gate.load(root/'tiles.json')
+    layout=gate.rg.captured(c)
     j=gate.load(root/'review.json')
     inv=gate.load(root/'subjects.json')
     by={x['id']:x for x in inv['objects']}
@@ -48,7 +49,7 @@ def make(root,result,template=None,previous=None,summary=None,mini=None,external
     if previous:
         previous=Path(previous).resolve()
         old=gate.load(previous/'tiles.json')
-        gate.require(old.get('kind')=='grid4' and old['camera']['size']==c['camera']['size'] and
+        gate.require(gate.rg.captured(old)==layout and old['camera']['size']==c['camera']['size'] and
             old['camera']['frame']==c['camera']['frame'] and old['camera']['world_matrix']==c['camera']['world_matrix']and
             old['camera']['lens']==c['camera']['lens'] and old['camera']['focus']==c['camera']['focus']
             and all(old['camera'].get(k)==c['camera'].get(k) for k in ('shift','sensor','pixel_aspect','projection','aperture','dof','blur')) and
@@ -78,9 +79,9 @@ def make(root,result,template=None,previous=None,summary=None,mini=None,external
         token=e.rsplit(' · ',1)[0].split(' ',1)
         if len(token)==2:unresolved.add(tuple(token))
     cam=c['camera'];title=Path(c['source_name']).stem+' · 逐区审片'
-    m=dict(title=title,meta='%s　·　%d × %d　·　第 %d 帧　·　%s / %s'%(cam['camera'],*cam['size'],cam['frame'],c['name'],c['backend']),
+    m=dict(title=title,grid=gate.rg.spec(layout),meta='%s　·　%d × %d　·　第 %d 帧　·　%s / %s'%(cam['camera'],*cam['size'],cam['frame'],c['name'],c['backend']),
        shot='%s 采样上限 · %s'%(c['samples'],'硬件光追已开启' if all(r.get('hardware_rt')is True for r in c['rows'])else '未使用已核实的硬件光追'),
-       note='行按 A 至 D 从上往下，列按 1 至 4 从左往右。每格单独追踪光线，保留相邻画面。位置、建模、材质和使用痕迹取最低分。',
+       note=f'{gate.rg.label(layout)}，行从上往下，列从左往右。每格单独追踪光线，保留相邻画面。位置、建模、材质和使用痕迹取最低分。',
        blind=blind.photos_for_page(result.get('blind')),
        author=j.get('reviewer','') if signed else '',limits=(j.get('limits')or '')+' '+(j.get('inventory_note')or ''),before=bool(previous),passed=result['passed'],
        threshold=result['threshold'],okzones=result['passed_count']['zones'],okitems=result['passed_count']['items'],

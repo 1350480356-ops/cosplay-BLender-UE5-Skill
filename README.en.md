@@ -6,7 +6,18 @@
 
 The workflow covers camera matching, scene assembly, material wear, Cycles lighting, optional UE5 retakes, and an offline review page. Most of the field guides and the review interface are in Simplified Chinese.
 
-## Automatic review in v1.2.2
+## Regional review in v1.2.3
+
+New projects default to **four regions, two columns by two rows**. Ask your agent for nine regions or a particular layout. For example, `--grid 3x2` captures three columns by two rows. `--grid 16` selects the original 4×4 layout. The same layout is used for the camera exposures, independent scoring and native final crops. Object checks and score thresholds stay in force.
+
+~~~sh
+python -B -X utf8 scripts/review_page.py init ../job --grid 3x2
+python -B -X utf8 scripts/gpu_render.py render ../job/regions --scene ../job/set.blend --task tiles --grid-from ../job/审片清单.json
+~~~
+
+Use `--grid` or `--grid-from` when collecting regions. A number selects the closest factor pair, wider side first. You can also set `COS_REVIEW_GRID` for new projects. Each layout supports 2 to 256 regions and up to 21 rows. The project manifest uses `review_grid`. For an existing capture keep the original layout. Start a new edition to change it. Upgrade the Windows issuer with `supervisor/Setup.ps1 -Upgrade` when idle and run `doctor` before a new review. Old 4×4 receipts remain verifiable.
+
+## Automatic review
 
 The ZIP includes the Codex client, Windows supervisor source, and [setup guide](references/auto-review.md). No other installation of this skill is needed. On x64 Windows, use the official Codex desktop app, a signed-in ChatGPT account, the system OpenSSH client, PowerShell 7.2+ and the .NET Framework x64 compiler. From the extracted skill directory a supervisor can run `pwsh -NoProfile -File ./supervisor/Setup.ps1 -Prepare` to build and check the isolated runtime. It downloads two pinned Python dependencies unless provided locally. After reviewing the source, a supervising administrator uses `-Install` once to create a restricted, on-demand signing service. Use `-Upgrade` only for a compatible existing installation. The ZIP contains no accounts, private keys or trust store.
 
@@ -34,7 +45,7 @@ Declared checks run before region capture and are verified again before a final 
 
 Use a fresh, isolated visual agent who did not build the scene. Give that agent only the anonymous packet. It records observations and defect levels against three separate photographic references for light, material response and depth. The builder cannot approve a shot by filling in numbers. The 28 offline [photo references](assets/photo-bench/gallery.html) comprise 12 flat camera photographs and 16 perspective views from photographed panoramas. The [catalog](assets/photo-bench/index.json) lists provenance and hashes. [Poly Haven CC0 asset terms](https://polyhaven.com/license) cover those photographs.
 
-Before formal rendering, every region, item and part needs a valid signed review. Each output needs a separate full-frame review, followed by review of its native 4 × 4 crops. Penalties are 0.2, 0.6, 1.2 and 3.0 points by severity. A single view caps a criterion at 9.5. A genuinely separate corroborating view and a reason can raise the ceiling to 10. Every required criterion and weighted total must meet 9.0 or the higher agreed threshold.
+Before formal rendering, every region, item and part needs a valid signed review. Each output needs a separate full-frame review, followed by review of native crops from the same grid. Penalties are 0.2, 0.6, 1.2 and 3.0 points by severity. A single view caps a criterion at 9.5. A genuinely separate corroborating view and a reason can raise the ceiling to 10. Every required criterion and weighted total must meet 9.0 or the higher agreed threshold.
 
 **Prerequisite for approval** — System OpenSSH with SSHSIG support and a trusted review supervisor on a separate account or device. The supervisor registers a dedicated public verification key on the checking host. Never share the private key with either agent. Without an authorized signer, evidence capture and review remain available while formal production and final approval stay pending. Run `python -B scripts/blind.py doctor` to check readiness. Read the [setup and handoff guide](references/blind-review.md) before starting. The manual route stays offline. The optional automatic route sends approved evidence through Codex.
 
@@ -87,8 +98,8 @@ For an existing scene, request a new version with a locked camera and supply the
 
 ## What gets checked
 
-- **Before the full frame** the renderer captures 16 independent overlapping regions. Review placement, geometry, surfaces and wear for each region and identifiable prop. Every rating must reach 9.0 out of 10. Correct the scene and repeat failed checks.
-- **At handoff** the workflow checks the actual full-size files again in a 4 × 4 layout. Open the local review page to inspect details at 1×, 2× or 4×, compare revisions, check proposed foot and head positions, and inspect masks.
+- **Before the full frame** the renderer captures four independent regions by default, with a margin around each. Review placement, geometry, surfaces and wear for each region and identifiable prop. Every rating must reach 9.0 out of 10. Correct the scene and repeat failed checks.
+- **At handoff** the workflow checks the actual full-size files again using the same grid. Open the local review page to inspect details at 1×, 2× or 4×, compare revisions, check proposed foot and head positions, and inspect masks.
 - **Scoring** depends on a reviewer inspecting the evidence. The tools verify signatures, evidence, measurements and deductions. Passing the tests does not guarantee an artistic score.
 
 Use `python -B -X utf8 scripts/gpu_render.py probe ../device-test` to test Cycles on a new device. Set `--blender` if Blender is outside PATH. Auto mode prefers confirmed hardware ray tracing, then a standard GPU and finally CPU rendering. Check the actual frame's `gpu.json`. UE5 checks its own rendering path.

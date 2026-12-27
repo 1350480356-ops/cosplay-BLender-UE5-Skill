@@ -52,8 +52,9 @@ def run():
             return result
 
         with trial_support.Trial() as trial, patch.object(blind,'export_packet',side_effect=cross):
-            with tempfile.TemporaryDirectory(dir=temp) as job:
-                blind_flow.exercise(Path(job),trial)
+            for layout,legacy in [(None,False),('3x2',False),('4x4',True)]:
+                with tempfile.TemporaryDirectory(dir=temp) as job:
+                    blind_flow.exercise(Path(job),trial,layout,legacy)
         assert set(stages)=={'detail','frame','zoom'}
         print('PACKET_PROTOCOL_OK',len(stages),'detail, frame, zoom')
 

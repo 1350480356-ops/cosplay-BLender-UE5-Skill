@@ -33,7 +33,7 @@ python -B -X utf8 scripts/gpu_render.py probe ../check-gpu
 python -B -X utf8 scripts/gpu_render.py render ../shot/regions --scene ../shot/scene.blend --frame 1 --task tiles
 ~~~
 
-先[完成 16 格与逐件评分](19-regions.md)。只有 `check` 通过才可执行后续全图命令。
+先[完成分区与逐件评分](19-regions.md)。只有 `check` 通过才可执行后续全图命令。
 
 ~~~sh
 python -B -X utf8 scripts/detail_gate.py check ../shot/regions --scene ../shot/scene.blend --frame 1

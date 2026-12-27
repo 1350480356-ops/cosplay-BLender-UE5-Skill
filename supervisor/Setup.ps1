@@ -33,10 +33,18 @@ $users=[Security.Principal.SecurityIdentifier]::new([Security.Principal.WellKnow
 $operatorId=$userId.Value
 $engineCmd=Join-Path ([Environment]::SystemDirectory) 'sc.exe'
 $knownFiles=[ordered]@{
+    'scripts\review_grid.py'='scripts\review_grid.py'
     'scripts\review_identity.py'='scripts\review_identity.py'
     'scripts\transport.py'='supervisor\transport.py'
     'scripts\visual.py'='supervisor\visual.py'
     'scripts\issuer.py'='supervisor\issuer.py'
+}
+# Exact, reviewed predecessor/successor pairs for the grid migration.
+# A customized mandate requires its own administrator-managed migration.
+$gridMigration=@{
+    'scripts\blind.py'=@('b5e6c09baa5692ec2330f5748f05d355f704ff5ff6bd944d0cdcab6c07377338','5d301ffdd2dd9aa55a3880dd062ff8a7aa0fa873e0c36df4d4073edde561877d')
+    'references\reviewer-brief.md'=@('48abfb3ee11a1044713af8feb5ff2d028648a3e9f89bb2c7b80990376608100f','a899cdf3ee30300dea02e482692f68ba173a42988287a80cf947fffa41173f0b')
+    'references\visual-mandate.md'=@('5079dcfd90cb5912b686e103e01a2ebc44961ad49274181aedf7a4d65a78392e','3812792e884a308d6f8f52da6bcdeef22df2dd8343c66535b5e015d663933526')
 }
 $protocolFiles=[ordered]@{
     'scripts\blind.py'='scripts\blind.py'
@@ -96,7 +104,7 @@ function Copy-Payload([string]$To,[System.Collections.IDictionary]$Map) {
     }
 }
 function Confirm-Runtime([string]$Folder) {
-    & (Join-Path $Folder 'runtime\python.exe') -I -B -X utf8 -c "from PIL import Image;import transport,visual,issuer,review_identity,blind_rules;assert len(blind_rules.catalog())==28 and issuer.MODE==review_identity.MODE;print('REVIEW_RUNTIME_OK',issuer.MODE)"
+    & (Join-Path $Folder 'runtime\python.exe') -I -B -X utf8 -c "from PIL import Image;import transport,visual,issuer,review_identity,blind_rules,review_grid;assert len(review_grid.ids())==4 and len(review_grid.ids('4x4'))==16 and len(blind_rules.catalog())==28 and issuer.MODE==review_identity.MODE;print('REVIEW_RUNTIME_OK',issuer.MODE)"
     if($LASTEXITCODE -ne 0){throw 'Review runtime preflight failed'}
 }
 function Expand-PinnedDependency([string]$Filename,[string]$Url,[string]$Digest,[string]$To) {
@@ -165,7 +173,17 @@ if ($Upgrade) {
         if($rel -in @('LICENSE','NOTICE.md')) {continue}
         $installed=Join-Path $bin $rel
         Confirm-PlainPath $installed
-        Confirm-SameFile $installed (Join-Path $package $protocolFiles[$rel])
+        $target=Join-Path $package $protocolFiles[$rel]
+        if($gridMigration.ContainsKey($rel)) {
+            Confirm-PlainPath $target
+            $pair=$gridMigration[$rel]
+            $existing=(Get-FileHash -LiteralPath $installed -Algorithm SHA256).Hash
+            $proposed=(Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash
+            if($proposed -ne $pair[1] -or $existing -notin $pair) {throw "Unknown grid protocol revision $rel"}
+            if($existing -ne $proposed) {$knownFiles[$rel]=$protocolFiles[$rel]}
+        } else {
+            Confirm-SameFile $installed $target
+        }
     }
     if ((Get-Service -Name $name).Status -ne 'Stopped') {throw 'Wait for the on-demand service to exit. Do not stop a review.'}
     $pending=@()
@@ -176,7 +194,7 @@ if ($Upgrade) {
         if (Test-Path -LiteralPath $dst) {
             Confirm-PlainPath $dst
             if ((Get-FileHash -LiteralPath $src).Hash -eq (Get-FileHash -LiteralPath $dst).Hash) {continue}
-        } elseif ($rel -ne 'scripts\review_identity.py') {throw 'Unknown service version'}
+        } elseif ($rel -notin @('scripts\review_identity.py','scripts\review_grid.py')) {throw 'Unknown service version'}
         $pending+=[pscustomobject]@{From=$src;To=$dst;Present=(Test-Path -LiteralPath $dst);Rel=$rel}
     }
     if(!$pending.Count) {
@@ -209,6 +227,10 @@ if ($Upgrade) {
                 $saved=Join-Path $archive ([IO.Path]::GetFileName($item.To))
                 [IO.File]::Copy($saved,$item.To,$true)
                 Confirm-SameFile $saved $item.To
+            } elseif($item.Rel -in @('scripts\review_identity.py','scripts\review_grid.py') -and (Test-Path -LiteralPath $item.To)) {
+                Confirm-PlainPath $item.To
+                Confirm-SameFile $item.From $item.To
+                Remove-Item -LiteralPath $item.To
             }
         }
         throw

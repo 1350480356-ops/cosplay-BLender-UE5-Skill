@@ -28,13 +28,13 @@ def placeholder(w, h, i):
             + chunk(b'IDAT', zlib.compress(scan * h)) + chunk(b'IEND', b''))
 
 
-def exercise(root):
+def exercise(root, layout="4x4",legacy=True):
     scene = root / 'test.blend'
     scene.write_bytes(b'BLENDER synthetic fixture only '+bytes(64))
     src = gate.hashfile(scene)
     w, h = 199, 107
-    grid = gate.grid_for(w, h, 2)
-    assert len(grid) == 16 and grid[-1]['core'][-2:] == [w, h]
+    grid = gate.grid_for(w,h,2,layout)
+    assert len(grid) == (16 if legacy else len(gate.rg.ids(layout))) and grid[-1]['core'][-2:] == [w, h]
     assert sum((q[2]-q[0])*(q[3]-q[1]) for q in (r['core'] for r in grid)) == w*h
     fail(lambda: gate.grid_for(w, h, -1))
     fail(lambda: gate.grid_for(w, h, h))
@@ -47,13 +47,19 @@ def exercise(root):
                    hardware_rt=False, trace='cpu_trace', seconds=1, bytes=p.stat().st_size)
     subject = root / 'subjects.json'
     gate.write(subject, dict(schema='cos-inventory-1', source_sha256=src, size=[w,h], frame=7,
-       objects=[dict(id='a', zones=['A1','D2'], extra_required=False),
+       objects=[dict(id='a', zones=['A1',grid[-1]['id']], extra_required=False),
                 dict(id='b', zones=[], extra_required=True)]))
     cam = dict(camera='Test', world_matrix=[[1]], frame=7, size=[w,h], lens=35, focus=8)
     gate.write(root / 'tiles.json',dict(schema='tile-run-1', kind='grid4', status='ok',
         ok=True, engine='CYCLES', camera=cam, samples=1, padding=2, source_name=scene.name,
         source_sha256=src, inventory_sha256=gate.hashfile(subject), object_count=2,
         backend='CPU', name='fixture', rows=grid))
+    if not legacy:
+        spec=gate.rg.spec(layout)
+        gate.write(subject,dict(gate.load(subject),grid=spec))
+        meta=gate.load(root/'tiles.json')
+        meta.update(schema='tile-run-2',kind='regions',grid=spec,inventory_sha256=gate.hashfile(subject))
+        gate.write(root/'tiles.json',meta)
     blank = gate.prepare(root)
     sheet = root / 'review.json'
     gate.write(sheet, blank)
@@ -112,12 +118,12 @@ def exercise(root):
     fail(lambda:gate.admit(root,scene,7))
     with Trial() as trial:
         receipt,_,_=issue(trial,sheet,'detail')
-        assert receipt['passed'] and receipt['count']==19
-        signed_checks(root,scene,subject,doc,sheet)
+        assert receipt['passed'] and receipt['count']==len(grid)+3
+        signed_checks(root,scene,subject,doc,sheet,grid)
 
-def signed_checks(root,scene,subject,doc,sheet):
+def signed_checks(root,scene,subject,doc,sheet,grid):
     result=gate.verify(root,scene,7)
-    assert result['passed'] and result['passed_count'] == dict(zones=16,items=3)
+    assert result['passed'] and result['passed_count'] == dict(zones=len(grid),items=3)
     fail(lambda:gate.admit(root,scene,7))
     gate.page(root,result)
     assert gate.admit(root,scene,7)==result
@@ -131,7 +137,7 @@ def signed_checks(root,scene,subject,doc,sheet):
             gate.write(sheet,forged)
             assert not gate.verify(root,scene,7)['passed']
             sheet.write_bytes(stored)
-    for p in (scene,subject,doc,root/'B2.png',root/'detail.html',sheet):
+    for p in (scene,subject,doc,root/grid[-1]['file'],root/'detail.html',sheet):
         old=p.read_bytes()
         p.write_bytes(old+b' ')
         fail(lambda:gate.admit(root,scene,7))
@@ -141,4 +147,7 @@ def signed_checks(root,scene,subject,doc,sheet):
 if __name__=='__main__':
     with tempfile.TemporaryDirectory(prefix='region-test-') as stage:
         exercise(Path(stage))
-    print('REGIONS_OK 16, all four dimensions, placement evidence, parts, scene, frame, review and page integrity')
+    for layout in (None,'2x3','4x4'):
+        with tempfile.TemporaryDirectory(prefix='region-variant-') as stage:
+            exercise(Path(stage),layout,False)
+    print('REGIONS_OK 4, 6, 16 and legacy 16, all four dimensions, placement evidence, parts, scene, frame, review and page integrity')

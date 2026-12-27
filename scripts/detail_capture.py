@@ -155,11 +155,13 @@ def shoot(bpy,cfg,folder):
     w,h=r.resolution_x,r.resolution_y
     pad=cfg.get('padding')
     if pad is None:pad=min(64,max(0,min(w,h)//32))
-    grid=gate.grid_for(w,h,pad)
+    layout=gate.rg.shape(cfg.get('grid'))
+    grid=gate.grid_for(w,h,pad,layout)
     src=gate.hashfile(Path(cfg['scene']))
     bpy.context.view_layer.update()
     camera_data=camera(scene)
     subjects=inventory(bpy,src,grid)
+    subjects["grid"]=gate.rg.spec(layout)
     assembly_scene.check_before(bpy,Path(cfg['scene']),subjects,folder)
     gate.write(folder/'subjects.json',subjects)
     samples=cfg.get('samples') or min(scene.cycles.samples,160)
@@ -197,7 +199,7 @@ def shoot(bpy,cfg,folder):
     gate.require(camera(scene)==camera_data and dependencies(bpy)==subjects['dependencies'],
                  'Camera or dependencies changed during review')
     gate.verify_assembly(subjects,Path(cfg['scene']),archive=False)
-    manifest=dict(schema='tile-run-1',source_sha256=src,source_name=Path(cfg['scene']).name,kind='grid4',
+    manifest=dict(schema='tile-run-2',source_sha256=src,source_name=Path(cfg['scene']).name,kind='regions',grid=gate.rg.spec(layout),
       camera=camera_data,padding=pad,samples=samples,rows=grid,engine=scene.render.engine,
       inventory_sha256=gate.hashfile(folder/'subjects.json'),object_count=len(subjects['objects']))
     p=folder/'capture.json'

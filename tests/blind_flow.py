@@ -13,13 +13,13 @@ def proof(path,w,h,n):
     with path.open('wb')as stream:
         print_density.encoded_png(stream,placeholder(w,h,n))
 
-def exercise(home,t):
+def exercise(home,t,layout=None,legacy=False):
     p=fixture(home/'capture')
     base=p.parent
     tiles=base/'tiles'
     tiles.mkdir()
     with patch.object(regions,'Trial',lambda:nullcontext(t)):
-        regions.exercise(tiles)
+        regions.exercise(tiles,layout,legacy)
     detail=blind.read(tiles/'check.json')
     detail.pop('html_sha256')
     spec=blind.read(blind.ROOT/'templates/delivery.json')
@@ -49,6 +49,7 @@ def exercise(home,t):
     result,_,_=issue(t,p,'frame','final',lambda f:f['rows'][3].update(findings=[problem(level='trace')]))
     assert result['minimum']==9.3
     zoom=run('zoom')[1]
+    assert zoom['total']==detail['passed_count']['zones']
     z=base/zoom['relative']
     data=blind.read(z)
     data.update(reviewer='self',limits='synthetic')

@@ -19,7 +19,8 @@ import zlib
 HERE=Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE))
 import blind_rules as rules
-from blind_rules import canonical, require, read, file_hash, fingerprint, PROTOCOL, GRID, WEIGHTS
+import review_grid as rg
+from blind_rules import canonical, require, read, file_hash, fingerprint, PROTOCOL, WEIGHTS
 
 ROOT=HERE.parent
 FRAME_VIEWS=('whole','hero','ground','background')
@@ -169,8 +170,8 @@ def base_data(sheet,stage):
                 r.pop(key,None)
     return data
 
-def zoom_home(base):
-    require(base.parent.name=='全图16区' and base.parent.parent.name=='04_审片','请使用 zoom 产生的原始目录')
+def zoom_home(base,layout=rg.LEGACY):
+    require(base.parent.name==rg.directory(layout) and base.parent.parent.name=='04_审片','请使用 zoom 产生的原始目录')
     return base.parents[2]
 
 def setup_ticket(sheet_path,stage,role,builder,home=None):
@@ -201,6 +202,7 @@ def manifest(sheet,base,ticket,output=None):
         '全图送审前必须完成八项硬性核对')
     frozen=base_data(sheet,stage)
     images,subjects,source_hashes,order={},{},{},[]
+    grouping=None
     # Bind private role, builder, version and all non-rating metadata without exporting them.
     def put(code,path):
         require(path.suffix.lower()=='.png' and code not in images,'盲审输入请用 PNG，不能重复编号')
@@ -237,6 +239,10 @@ def manifest(sheet,base,ticket,output=None):
     if stage=='detail':
         import detail_gate as gate
         run,inventory=gate.read_capture(base)
+        layout=rg.captured(run)
+        keys=rg.ids(layout)
+        if run['schema']=='tile-run-2':
+            grouping=rg.layout_info(layout,run['camera']['size'],run['padding'])
         require(sheet.get('schema')==gate.SCHEMA and sheet['capture_sha256']==file_hash(base/'tiles.json')
                 and sheet['inventory_sha256']==file_hash(base/'subjects.json'),'局部曝光或物件清单已改变')
         require(sheet.get('parts_reviewed') is True and sheet.get('inventory_note','').strip() and sheet.get('limits','').strip(),
@@ -252,7 +258,7 @@ def manifest(sheet,base,ticket,output=None):
                 put(proof[key],path)
         expected={o['id']:o for o in inventory['objects']}
         parts=gate.merged_items(sheet,expected)
-        require([x['id'] for x in sheet['zones']]==list(GRID) and len(parts)==len(expected)
+        require([x['id'] for x in sheet['zones']]==list(keys) and len(parts)==len(expected)
                 and {x['id'] for x in parts}==set(expected),'分区或物件覆盖不全')
         for row,tile in zip(sheet['zones'],run['rows'],strict=True):
             key=row['id']
@@ -262,7 +268,7 @@ def manifest(sheet,base,ticket,output=None):
         for i,row in enumerate(parts):
             obj=expected[row['id']]
             zs=row['zones']
-            require(set(obj.get('zones') or ())<=set(zs)<=set(GRID) and set(row['proof'])<=set(sheet['proof']),
+            require(set(obj.get('zones') or ())<=set(zs)<=set(keys) and set(row['proof'])<=set(sheet['proof']),
                     '物件关联的区域或附检编号无效')
             require(row.get('inspection') in ('camera','both','supplement'),'物件缺少附检方式')
             extras=[proof[k] for k in row['proof'] if k in proof]
@@ -293,10 +299,17 @@ def manifest(sheet,base,ticket,output=None):
         floor=max(9,sheet.get('context',{}).get('user_floor',9))
     else:
         import final_zoom
-        require(sheet['schema']==final_zoom.SCHEMA and [z['id'] for z in sheet['zones']]==list(GRID),
-                '请先生成原像素十六区')
-        root=zoom_home(base)
-        layers=sheet['source']['images']
+        record=sheet['source']
+        layers=record['images']
+        layout=rg.LEGACY
+        if 'grid' in record:
+            require(isinstance(record['grid'],dict),'无效复核布局')
+            layout=rg.shape(record['grid'])
+            grouping=rg.layout_info(layout,layers['final']['size'])
+        rects=final_zoom.rectangles(*layers['final']['size'],layout)
+        require(sheet['schema']==final_zoom.SCHEMA and
+                [(z['id'],z['rect'])for z in sheet['zones']]==rects,'请先生成完整原像素分区')
+        root=zoom_home(base,layout)
         roles=[v for v in FRAME_ROLES if v in layers]
         require('final' in roles,'缺少主图')
         roles.sort(key=lambda k:fingerprint([ticket['nonce'],k]))
@@ -322,6 +335,9 @@ def manifest(sheet,base,ticket,output=None):
     bind=fingerprint([ticket,frozen,source_hashes])
     packet=dict(schema=PROTOCOL,stage=stage,binding=bind,rules=fingerprint(rules.rulebook()),
                 images=images,subjects=list(subjects.values()))
+    if grouping is not None:
+        packet['layout']=grouping
+        rg.check_packet(packet)
     return packet,order,floor
 
 def project(sheet,ticket,answer,packet,order,result):
@@ -374,6 +390,7 @@ def review_packet(folder):
     data=read(folder/'manifest.json')
     require(data['schema']==PROTOCOL and data['rules']==fingerprint(rules.rulebook())
             and canonical(read(folder/'rubric.json'))==canonical(rules.judge_guide()),'盲审协议或评分标准不符')
+    if 'layout' in data:rg.check_packet(data)
     for code,meta in data['images'].items():
         require(re.fullmatch(r'[a-zA-Z0-9-]{1,16}',code),'非法图证编号')
         path=under(folder,code+'.png')

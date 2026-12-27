@@ -14,7 +14,7 @@ h2{font-size:21px;font-weight:600}h3{font-size:17px}strong{font-weight:600}.mino
 .header{padding-bottom:21px;align-items:end;border-bottom:1px solid var(--line)}.header h1{margin:6px 0}.status{justify-content:flex-end;gap:24px}.status div{border-left:1px solid var(--line);padding:0 0 0 20px}.status b{display:block;font-size:24px;line-height:1.2;font-weight:530}
 .pass{color:var(--sea)}.fail{color:var(--red)}.headnote{margin:17px 0 8px}
 .layout{display:grid;grid-template-columns:minmax(0,1.96fr) minmax(307px,1fr);gap:18px;align-items:start;margin-top:13px}
-#sheet{width:100%;display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:5px}
+#sheet{width:100%;display:grid;grid-template-columns:repeat(var(--cols,2),minmax(0,1fr));gap:5px;overflow:auto}
 .tile{position:relative;overflow:hidden;display:block;padding:0;border:0;border-radius:4px;isolation:isolate;background:#0b1011}
 .tile img,#focus img{display:block;position:absolute;max-width:none}.tile img{opacity:.9}.tile:hover img,.tile[aria-pressed=true] img{opacity:1}.tile[aria-pressed=true]{outline:2px solid var(--gold);outline-offset:0}
 .tile span,.tile small{position:absolute;z-index:1;background:#10191be0;color:#fff;border-radius:3px;line-height:1.6;padding:0 6px;font-weight:600;text-shadow:0 1px 2px #000}
@@ -61,7 +61,7 @@ dialog{background:#101819;color:var(--ink);border:1px solid var(--line);width:mi
 </head><body><main>
 <header class="header"><div><div class="eyebrow">环境制作　/　正式渲染前</div><h1 id="title"></h1><div class="minor" id="meta"></div></div>
 <div class="status"><div><span class="minor">分区通过</span><b id="zcount"></b></div><div><span class="minor">物件与部件通过</span><b id="icount"></b></div><div><span class="minor">当前状态</span><b id="mainstatus"></b></div></div></header>
-<div class="row headnote"><div><h2>十六区实渲</h2><p class="minor" id="caption"></p></div><div class="tools" id="modes"><button class="tab" id="now" aria-pressed="true">本轮</button><button class="tab" id="prevImage" aria-pressed="false">修订前</button></div></div>
+<div class="row headnote"><div><h2 id="regionsTitle">分区实渲</h2><p class="minor" id="caption"></p></div><div class="tools" id="modes"><button class="tab" id="now" aria-pressed="true">本轮</button><button class="tab" id="prevImage" aria-pressed="false">修订前</button></div></div>
 <div class="layout" id="look"><div><div id="sheet" aria-label="点击查看局部"></div><div class="row sheet-footer"><span class="minor" id="tech"></span><a id="orig" target="_blank" rel="noopener">打开局部原图 ↗</a></div>
 <div class="note" id="notes"></div><div id="history"></div></div>
 <div class="panel"><div class="row"><h2 id="picked"></h2><div class="tools"><button class="tab" id="prev" aria-label="上一区">←</button><button class="tab" id="next" aria-label="下一区">→</button></div></div>
@@ -74,7 +74,7 @@ dialog{background:#101819;color:var(--ink);border:1px solid var(--line);width:mi
 <div class="table"><div><div id="items"></div><nav id="pager"><button id="back">上一页</button><span id="pages"></span><button id="forward">下一页</button></nav></div>
 <aside id="info" class="panel"><div id="evidenceLabel" class="eyebrow"></div><h3 id="detailTitle"></h3><div id="itemScores" class="scores"></div>
 <p id="proof"></p><p class="note" id="itemWear"></p><div id="related" class="refs"></div><p id="why" class="fail"></p><div id="supplement" class="refs"></div></aside></div></section>
-<footer><div class="row"><div id="credit"></div><a id="goTop" href="#look">回到十六区 ↑</a></div><div class="refs" id="foot"></div><p id="scope" class="note"></p></footer>
+<footer><div class="row"><div id="credit"></div><a id="goTop" href="#look">回到分区 ↑</a></div><div class="refs" id="foot"></div><p id="scope" class="note"></p></footer>
 <section class="blindPanel" aria-label="独立盲审记录"><h2>独立盲审与实拍依据</h2>
 <p class="hint">分数由已签发的观察与扣分明细计算。单一图证上限 9.5，有独立补证且说明理由时上限 10。微小偏差 −0.2，局部偏差 −0.6，明显破绽 −1.2，关键错误 −3.0。单项未达标或仍有疑点都须返修。</p>
 <div id="blindSummary"></div></section>
@@ -96,7 +96,9 @@ function scores(id,row){
 }
 function option(id,val,txt){const opt=el('option',txt);opt.value=val;$(id).append(opt)}
 set('title',m.title);set('meta',m.meta);
-set('zcount',m.okzones+' / 16');set('icount',m.okitems.toLocaleString()+' / '+m.items.length.toLocaleString());
+set('regionsTitle',m.zones.length+' 格实渲');
+$('sheet').style.setProperty('--cols',String(m.grid.columns));
+set('zcount',m.okzones+' / '+m.zones.length);set('icount',m.okitems.toLocaleString()+' / '+m.items.length.toLocaleString());
 set('mainstatus',m.passed?'可以出片':'待复查');$('mainstatus').className=m.passed?'pass':'fail';
 set('caption','逐区独立渲染 · 每个单项至少 '+m.threshold+' 分 · 角标显示最低独立评分');
 set('notes',m.note);set('scope',m.limits);set('credit',m.author||'待独立签发');
@@ -128,7 +130,7 @@ function makeSheet(){
  });
 }
 function selectZone(i,filter){
- selected=(i+16)%16;const z=m.zones[selected];
+ selected=(i+m.zones.length)%m.zones.length;const z=m.zones[selected];
  Array.from($('sheet').children).forEach((v,k)=>v.setAttribute('aria-pressed',k===selected));
  set('picked',title(z));set('tech',z.id+' · '+z.size.join(' × ')+' px　含检查余边 · '+m.shot);
  set('pickedNote',z.note||'逐张打开原尺寸画面，观察支撑、轮廓和材质。');set('pickedIssue',z.bad.join(' · '));set('zoneWear',z.wear);

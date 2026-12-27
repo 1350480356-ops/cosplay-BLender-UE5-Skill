@@ -115,6 +115,7 @@ scripts/render_coverage.py
 scripts/render_mrq_job.py
 scripts/repeat_read.py
 scripts/review.py
+scripts/review_grid.py
 scripts/review_identity.py
 scripts/review_page.py
 scripts/shot_plan.py
@@ -149,6 +150,7 @@ tests/codex_review.py
 tests/delivery.py
 tests/devices.py
 tests/final_zoom.py
+tests/grid_layout.py
 tests/light_response.py
 tests/print_output.py
 tests/regions.py

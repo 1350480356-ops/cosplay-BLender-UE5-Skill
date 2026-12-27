@@ -10,7 +10,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parents[1]
 NAME = 'cos-backplate-lab'
-VERSION = '1.2.2'
+VERSION = '1.2.3'
 LIST = ROOT / 'tools' / 'release-files.txt'
 REPO_ONLY = {'.gitignore', '.gitattributes', 'tools/bundle.py', 'tools/release-files.txt'}
 DOC_ART = 'docs/capabilities-zh.png'
@@ -46,7 +46,7 @@ def approved_files():
                       'scripts/recast_mesh.py', 'scripts/recast_source_blender.py',
                       'SKILL.md', 'README.md', 'agents/openai.yaml', 'assets/review.html',
                       'assets/detail.html', 'scripts/blender_print.py', 'scripts/print_density.py',
-                      'scripts/auto_blind.py',
+                      'scripts/auto_blind.py', 'scripts/review_grid.py',
                       'scripts/codex_selection.py',
                       'scripts/review_identity.py',
                       'references/auto-review.md',

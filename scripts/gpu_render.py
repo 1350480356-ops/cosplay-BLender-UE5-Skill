@@ -1,4 +1,4 @@
-"""Verify a Cycles device, capture 16 local regions and require a signed-off review before a final frame.
+"""Verify a Cycles device, capture configurable camera regions and require a signed-off review before a final frame.
 
 Python 3.11+, standard library. Runs isolated Blender processes. The GPU inventory
 is queried on each host. Never saves user preferences or the source project.
@@ -247,9 +247,10 @@ class Run:
 
     def complete_tiles(self,item,log,device,dst):
         raw=gate.load(dst/'capture.json')
-        gate.require(len(raw['rows'])==16,'Expected 16 camera regions')
+        codes=gate.region_ids(raw)
+        gate.require(gate.rg.captured(raw)==self.args.grid and len(raw['rows'])==len(codes),'Requested grid does not match captures')
         gate.require(raw['source_sha256']==digest(self.args.scene),'The source file changed')
-        for row,code in zip(raw['rows'],gate.GRID):
+        for row,code in zip(raw['rows'],codes,strict=True):
             start='BORDER '+code+' BEGIN'
             stop='BORDER '+code+' END'
             gate.require(log.count(start)==log.count(stop)==1 and log.index(start)<log.index(stop),'Missing border render log '+code)
@@ -281,6 +282,7 @@ class Run:
                            samples=a.samples,args=a.extra)
             if action=='tiles':
                 request['padding']=a.padding
+                request['grid']=gate.rg.spec(a.grid)
             elif action=='still':
                 request.update(detail=str(a.detail),receipt=a.receipt)
         item,log,event=self.call(tag,request,timeout)
@@ -385,7 +387,9 @@ def parser():
     p.add_argument('--min-free-mib',type=int,default=0,
                    help='Optional strict free VRAM floor. A positive value excludes GPUs with unknown free memory.')
     p.add_argument('--scene',type=Path,help='A .blend file for render.')
-    p.add_argument('--detail',type=Path,help='Approved review folder for this frame. Without it render collects 16 regions.')
+    p.add_argument('--detail',type=Path,help='Approved review folder for this frame. Without it render collects the requested regions first.')
+    p.add_argument('--grid',help='Total regions or columns x rows, e.g. 4, 16 or 3x2. Defaults to 2x2. Only for collecting tiles.')
+    p.add_argument('--grid-from',type=Path,help='Read review_grid from a project delivery manifest instead of --grid.')
     p.add_argument('--padding',type=int,help='Extra border margin in pixels per side. Local review only.')
     p.add_argument('--task',choices=['still','tiles',*ALLOWED],default='still',
                    help='Pass additional arguments for a bundled task after --. Do not give its output name.')
@@ -412,6 +416,9 @@ def main(argv):
         p.error('Invalid timeout, samples or percentage')
     if a.detail and (a.action!='render' or a.task!='still'):
         p.error('--detail is only for a final camera render')
+    if a.grid is not None or a.grid_from is not None:
+        if a.action!='render' or a.detail or a.task not in ('still','tiles') or (a.grid is not None and a.grid_from is not None):
+            p.error('Use only one of --grid or --grid-from, when collecting local regions.')
     if a.padding is not None and (a.padding<0 or a.action!='render' or a.detail or a.task not in ('still','tiles')):
         p.error('--padding must be a nonnegative value for a region capture')
     if a.action=='probe':
@@ -423,7 +430,13 @@ def main(argv):
         a.scene=a.scene.resolve()
         if a.task=='still' and not a.detail:
             a.task='tiles'
-            print('A full camera render requires --detail. Collecting 16 local regions first.')
+        if a.task=='tiles':
+            try:
+                setting=gate.load(a.grid_from).get('review_grid') if a.grid_from else a.grid
+                a.grid=gate.rg.selection(setting)
+            except (OSError,ValueError,AttributeError) as e:
+                p.error('Invalid review grid: '+str(e))
+            print('CAPTURE_GRID',gate.rg.label(a.grid),len(gate.rg.ids(a.grid)),'native camera regions')
         if a.task=='still':
             a.detail=gate.resolve(a.detail)
             a.receipt=gate.admit(a.detail,a.scene,a.frame)

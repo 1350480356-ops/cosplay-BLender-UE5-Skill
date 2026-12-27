@@ -96,7 +96,7 @@ def resolve_model(requested=None):
                     return msg["result"]
 
             try:
-                rpc("initialize", dict(clientInfo=dict(name="cos_model_choice", version="1.2.2"),
+                rpc("initialize", dict(clientInfo=dict(name="cos_model_choice", version="1.2.3"),
                                        capabilities=dict(experimentalApi=True)))
                 send(dict(method="initialized", params={}))
                 return selection(requested, thread_id, rpc)

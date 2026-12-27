@@ -1,4 +1,4 @@
-"""Post-render, full-resolution 4x4 inspection for the offline review page.
+"""Post-render, full-resolution inspection with the captured layout for the offline review page.
 
 The input is the delivered image, never a preview. This module neither admits
 a render nor generates any scores. See detail_gate for pre-render evidence.
@@ -8,28 +8,27 @@ import print_density
 import json
 import math
 import blind
+import review_grid as rg
 from pathlib import Path
 
 SCHEMA = 'cos-final-zoom-1'
 NAMES = {'final':'成片', 'clean':'净底', 'before':'修订前', 'ue':'UE5'}
-GRID = tuple(row + str(i) for row in 'ABCD' for i in range(1,5))
+GRID = rg.ids()
 
 def require(test, why):
     if not test:
         raise ValueError(why)
 
-def rectangles(w, h):
-    require(type(w) is int and type(h) is int and min(w,h) >= 4, '画幅至少 4 × 4 像素')
-    return [(k, [i*w//4, j*h//4, (i+1)*w//4, (j+1)*h//4])
-            for j in range(4) for i in range(4) for k in [GRID[4*j+i]]]
+def rectangles(w,h,grid=None):
+    return [(row['id'],row['core'])for row in rg.cells(w,h,0,grid)]
 
 def needed(v):
     return isinstance(v,str) and v.strip().casefold() not in (
         '', '-', '待定', '待填', '待查', '未核', '待复核', '未填', 'none','n/a')
 
-def folder(root, key, create):
+def folder(root, key, create, layout=None):
     p=root
-    for name in ('04_审片', '全图16区', key):
+    for name in ('04_审片', rg.directory(layout), key):
         p=p/name
         require(not p.is_symlink() and not getattr(p,'is_junction',lambda:False)()
                 and p.resolve()==p and p.is_relative_to(root), '放大精修目录不能指向其他位置')
@@ -152,7 +151,7 @@ def preflight(page):
         require(page.cache[path]['sha256']==item['sha256'],'独立实渲已变化 '+k)
         out[k]=dict(url=url,scores=[row[s] for s in ('placement','geometry','surface','wear')],
                     note=row['note'],wear=row['wear_detail'],rect=item['rect'])
-    require(set(out)==set(GRID),'实渲区域不齐')
+    require(tuple(out)==rg.ids(rg.captured(capture)),'实渲区域不齐')
     return out,page.cache[page.path(raw)]['sha256']
 
 def generate(page, create=False):
@@ -160,14 +159,33 @@ def generate(page, create=False):
     spec=page.j
     imgs=sources(page)
     size=imgs['final']['size']
-    rects=rectangles(*size)
     pre,proof_hash=preflight(page)
+    selected=spec.get('review_grid')
+    layout=rg.shape(selected)
+    if pre:
+        record=page.doc('tiles.json',page.path(page.key('detail')).parent)
+        layout=rg.captured(record)
+        require(selected is None or rg.shape(selected)==layout,
+                '交付清单分区与独立实渲不一致。请沿用该版布局，或另建版本重拍。')
     identity=dict(ppi=print_density.PPI,project=spec['name'],edition=spec['edition'],shot=spec['shot'],
                   preflight_sha256=proof_hash,images=imgs)
-    encoded=json.dumps(identity,sort_keys=True,ensure_ascii=False,separators=(',',':')).encode('utf8')
-    token=hashlib.sha256(encoded).hexdigest()[:20]
-    base=folder(page.root,token,create)
-    files={k:{}for k in GRID}
+    def token_for(data):
+        raw=json.dumps(data,sort_keys=True,ensure_ascii=False,separators=(',',':')).encode('utf8')
+        return hashlib.sha256(raw).hexdigest()[:20]
+    old_token=token_for(identity)
+    old_area=page.root/'04_审片'/rg.directory(rg.LEGACY)/old_token
+    # Use an original sheet in place only when its entire immutable identity matches.
+    # Absence of an old sheet is not a reason to switch a new project to 16 tiles.
+    legacy=(not pre or layout==rg.LEGACY) and (selected is None or layout==rg.LEGACY) and old_area.exists()
+    if legacy:
+        layout=rg.LEGACY
+    else:
+        identity['grid']=rg.spec(layout)
+    rects=rectangles(*size,layout)
+    token=token_for(identity)
+    base=folder(page.root,token,create and not legacy,layout)
+    if legacy:require((base/'精修复核.json').is_file(),'旧版复核表不完整，请保留原图并检查旧版目录')
+    files={k:{}for k,_ in rects}
     for role,shape in imgs.items():
         src=page.path(shape['file'])
         im=decode(src)
@@ -197,8 +215,8 @@ def generate(page, create=False):
     require(data.get('schema')==SCHEMA and data.get('source')==identity,
             '来源已变更，请重新检查本版裁片，保留旧版记录')
     rows=data['zones']
-    require(isinstance(rows,list) and len(rows)==16 and
-            [(r['id'],r['rect'])for r in rows]==rects,'需要 A1 到 D4 共十六份独立复核，编号和坐标必须与原图相符')
+    require(isinstance(rows,list) and len(rows)==len(rects) and
+            [(r['id'],r['rect'])for r in rows]==rects,'需要完整的独立分区复核，编号和坐标必须与原图相符')
     floor=max(9.0,spec.get('target',9),*(q.get('goal',9.) for q in page.data.get('scores',{}).values()))
     if pre:
         floor=max(floor,page.doc(page.key('detail'))['threshold'])
@@ -225,18 +243,18 @@ def generate(page, create=False):
         notes=[q['results'][role]['note'] for q in answer]
         if all(needed(n)for n in notes):
             require(len({s.strip()for s in notes})>1,
-                    NAMES[role]+'十六处不能全部用同一句话，需要对应各处细节')
+                    NAMES[role]+'各区不能全部用同一句话，需要对应各处细节')
     total=sum(int(q['ok']) for q in answer)
     low={role:min((q['results'][role]['score']for q in answer
                    if q['results'][role]['score']is not None),default=None) for role in roles}
-    return dict(version=SCHEMA,rows=answer,size=size,roles={k:NAMES[k]for k in imgs},
+    return dict(version=SCHEMA,grid=rg.spec(layout),total=len(rects),rows=answer,size=size,roles={k:NAMES[k]for k in imgs},
                 caption=spec.get('zoom',{}).get('caption')or '',threshold=floor,done=total,
-                blind=receipt,lowest=low,passed=bool(auth and total==16),reviewer=receipt.get('reviewer',''),
+                blind=receipt,lowest=low,passed=bool(auth and total==len(rects)),reviewer=receipt.get('reviewer',''),
                 limits=data.get('limits')or '',sheet=page.link(sheet),
-                relative=sheet.relative_to(page.root).as_posix(),files=len(imgs)*16,
+                relative=sheet.relative_to(page.root).as_posix(),files=len(imgs)*len(rects),
                 checked_pixels=len(imgs)*size[0]*size[1])
 
 def report(grid):
     if not grid:
         return None
-    return {k:grid[k] for k in ('version','relative','files','checked_pixels','lowest','threshold','done','passed','blind')}
+    return {k:grid[k] for k in ('version','grid','total','relative','files','checked_pixels','lowest','threshold','done','passed','blind')}

@@ -2,6 +2,7 @@
   "schema": "cos-delivery-1",
   "name": "",
   "edition": "",
+  "review_grid": null,
   "shot": "",
   "engine": "Blender Cycles",
   "scope": "scene",

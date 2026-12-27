@@ -172,7 +172,7 @@ dialog{padding:10px}.zoomTools{gap:7px}.zoomTools button{padding:5px 8px}
       </g></svg>
     <div><h1 id="title">空景审片</h1><div class="kicker" id="subtitle"></div></div>
   </div>
-  <div class="right"><div class="meta" id="meta"></div><div class="sub" id="spec"></div><span id="state" class="status"></span><br class="zGap"><a id="zFast" href="#zHome">16 处放大精修 ↓</a></div>
+  <div class="right"><div class="meta" id="meta"></div><div class="sub" id="spec"></div><span id="state" class="status"></span><br class="zGap"><a id="zFast" href="#zHome">分区放大精修 ↓</a></div>
 </header>
 <noscript>请在浏览器中启用本地 JavaScript 来查看交互审片页。原图和评分记录保留在同一交付目录中。</noscript>
 <details id="issues" class="issues" hidden><summary id="issueCount"></summary><ul id="issueList"></ul></details>
@@ -208,13 +208,13 @@ dialog{padding:10px}.zoomTools{gap:7px}.zoomTools button{padding:5px 8px}
 <div id="devices" class="tags" aria-label="渲染设备与光追状态"></div>
 <div id="regions" class="tags" aria-label="逐区审片" hidden></div>
 <section id="zHome" aria-labelledby="zHeading">
- <div class="zRow zTitle"><h2 id="zHeading">全图 16 处放大精修</h2><span id="zCount">等待正式成片</span></div>
+ <div class="zRow zTitle"><h2 id="zHeading">全图 分区放大精修</h2><span id="zCount">等待正式成片</span></div>
  <p id="zLead" class="tip">成片生成后，在这里按原始像素逐区检查。下方的局部特写和渲染前的独立实渲各自保留。</p>
  <div id="zWork" hidden>
   <div id="zBoard">
    <div class="zSide">
     <div class="zRow"><strong>全图定位</strong><span class="sub" id="zWholeSize"></span></div>
-    <div id="zMap"><img id="zMapImage" alt="成片区域总览"><div id="zCells" role="group" aria-label="选择 A1 至 D4"></div><div id="zLocate" hidden></div></div>
+    <div id="zMap"><img id="zMapImage" alt="成片区域总览"><div id="zCells" role="group" aria-label="选择原图分区"></div><div id="zLocate" hidden></div></div>
     <p class="zHint">点选一格放大。金边为当前区域，浅色小框跟随放大位置。数字为本格各版本的最低复核分。</p>
     <div class="zRow zResources" id="zSources"></div>
     <div id="zFirst" hidden>
@@ -578,8 +578,8 @@ for(const item of ['final','clean']){
 if(!$('devices').children.length)$('devices').hidden=true;
 if(m.detail_review){
  const d=m.detail_review,box=$('regions');box.hidden=false;
- box.append(link(d.url,'打开十六区审片 ↗'),
-  node('span','16 区最低 '+d.low.zones+' 分 · '+d.count.toLocaleString()+' 条物件与部件记录，最低 '+d.low.items+' 分'),
+ box.append(link(d.url,'打开分区审片 ↗'),
+  node('span',d.regions+' 格最低 '+d.low.zones+' 分 · '+d.count.toLocaleString()+' 条物件与部件记录，最低 '+d.low.items+' 分'),
   link(d.review,'逐项核验 ↗'));
 }
 if(m.ue){
@@ -635,18 +635,21 @@ $('links').append(link(m.audit,'验收记录 ↗'));
  const textLine=(root,title,body)=>{
   const p=node('p');p.append(node('b',title),document.createTextNode(body||'待填写'));root.append(p)
  };
- const bins=(span)=>Array.from({length:4},(_,i)=>Math.floor((i+1)*span/4)-Math.floor(i*span/4));
+ const bins=(span,n)=>Array.from({length:n},(_,i)=>Math.floor((i+1)*span/n)-Math.floor(i*span/n));
+ write('zFast',z.rows.length+' 处放大精修 ↓');
+ write('zHeading','全图 '+z.rows.length+' 处放大精修');
+ by.setAttribute('aria-label','选择 '+z.rows[0].id+' 至 '+z.rows[z.rows.length-1].id);
  let here=0,mode='final',level=0,move=null,xc=.5,yc=.5,w=1,h=1,scale=1,ox=0,oy=0,seq=0;
- const count='已复核 '+z.done+' / 16   ·   每区至少 '+num(z.threshold,3)+' 分';
+ const count='已复核 '+z.done+' / '+z.rows.length+'   ·   每区至少 '+num(z.threshold,3)+' 分';
  show('zWork',true);write('zCount',count);$('zCount').classList.toggle('warn',!z.passed);
  write('zLead','从正式成片按原始像素划分。与渲染前的独立曝光分开核查。'+(z.caption?' '+z.caption:''));
  write('zBy',[z.reviewer,z.limits].filter(Boolean).join('　·　')||'等待本版全图复核');
  write('zWholeSize',z.size.join(' × ')+' px');$('zMapImage').src=full.src;
  board.style.aspectRatio=z.size.join(' / ');
  if(z.size[0]<z.size[1])board.style.width='min(100%,'+Math.round(58*z.size[0]/z.size[1])+'vh)';
- by.style.gridTemplateColumns=bins(z.size[0]).map(v=>v+'fr').join(' ');
- by.style.gridTemplateRows=bins(z.size[1]).map(v=>v+'fr').join(' ');
- $('zSources').append(link(full.url,'整张成片 ↗'),link(z.sheet,'16 区复核记录 ↗'));
+ by.style.gridTemplateColumns=bins(z.size[0],z.grid.columns).map(v=>v+'fr').join(' ');
+ by.style.gridTemplateRows=bins(z.size[1],z.grid.rows).map(v=>v+'fr').join(' ');
+ $('zSources').append(link(full.url,'整张成片 ↗'),link(z.sheet,z.rows.length+' 格复核记录 ↗'));
  if(m.detail_review)$('zSources').append(link(m.detail_review.url,'出片前逐件检查 ↗'));
  const clamp=(x,a,b)=>Math.min(b,Math.max(a,x));
  function draw(){
@@ -703,7 +706,7 @@ $('links').append(link(m.audit,'验收记录 ↗'));
   show('zOpen',!!v.issues.length);write('zOpen',v.issues.join(' · '));draw()
  }
  const pick=(i,native=false)=>{
-  here=(i+16)%16;if(native&&level===0)level=1;
+  here=(i+z.rows.length)%z.rows.length;if(native&&level===0)level=1;
   xc=yc=.5;update()
  };
  for(const [i,v]of z.rows.entries()){

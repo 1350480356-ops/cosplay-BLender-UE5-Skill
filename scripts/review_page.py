@@ -22,6 +22,7 @@ import review
 import blind
 import verify_dual
 import final_zoom
+import review_grid as rg
 import print_density
 
 ROOT = HERE.parent
@@ -560,7 +561,7 @@ class Page:
             alt=self.doc(self.key('clean_gpu'))
             need(alt.get('detail_check')==verified and alt['selected']['frame']==verified['camera']['frame'],
                  '净底与主图必须共用已验收的镜头和工程')
-        return dict(url=self.url(page),review=self.url(proof),count=verified['objects'],
+        return dict(url=self.url(page),review=self.url(proof),count=verified['objects'],regions=len(self.doc('tiles.json',folder)['rows']),
                     low=verified['minimum_passed'],limit=verified['threshold'],blind=verified['blind'])
 
     def cycles_report(self, role):
@@ -702,7 +703,7 @@ class Page:
         if d['dual']:
             d['ue'] = self.test('UE5 复拍', self.unreal, cfg)
         if 'final' in d['images']:
-            grid=self.test('全图 16 处放大精修',final_zoom.generate,self,self.write_zoom)
+            grid=self.test('全图分区放大精修',final_zoom.generate,self,self.write_zoom)
             d['zoom']=grid
             if grid and not grid['passed']:
                 missing=[it['id']for it in grid['rows']if not it['ok']]
@@ -847,6 +848,8 @@ def refresh_for_sheet(record, manifest=None):
         cfg = manifest.resolve()
         spec = read_json(cfg)
         base = cfg.parent
+        if a.grid is not None or 'COS_REVIEW_GRID' in os.environ:
+            spec['review_grid']=rg.label(rg.selection(a.grid))
         name = base/page_name(spec['name'])
         need(record.is_relative_to(base),'审片表不在清单对应的交付目录')
     code, result, out, report = execute('build',cfg,base,name,spec)
@@ -869,6 +872,7 @@ def main(argv=None):
     p.add_argument('--name')
     p.add_argument('--edition',default='V01')
     p.add_argument('--shot',default='主机位')
+    p.add_argument('--grid',help='Number of regions or columns x rows for this edition. Optional when inheriting a native capture.')
     for mode in ('build','check','zoom'):
         q = modes.add_parser(mode)
         q.add_argument('manifest',type=Path)
@@ -881,6 +885,8 @@ def main(argv=None):
         cfg = base/'审片清单.json'
         spec = read_json(ROOT/'templates/delivery.json')
         spec.update(name=a.name or base.name,edition=a.edition,shot=a.shot)
+        if a.grid is not None or 'COS_REVIEW_GRID' in os.environ:
+            spec['review_grid']=rg.label(rg.selection(a.grid))
         name = base/page_name(spec['name'])
     else:
         cfg = a.manifest.resolve()
@@ -890,7 +896,7 @@ def main(argv=None):
     code,summary,out,report = execute(a.action,cfg,base,name,spec)
     if a.action=='zoom':
         print('ZOOM_READY',base/summary['relative'])
-        print('CROPS',summary['files'],'REVIEWED',summary['done'],'/16')
+        print('CROPS',summary['files'],'REVIEWED',summary['done'],'/'+str(summary['total']))
         return code
     if a.action=='check' and code==2 and summary['passed']:
         return code

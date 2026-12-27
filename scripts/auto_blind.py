@@ -11,7 +11,7 @@ import tempfile
 import zipfile
 
 LOCAL = Path(__file__).resolve().parent
-for module in ("blind", "blind_rules", "review_identity", "codex_selection", "detail_gate"):
+for module in ("blind", "blind_rules", "review_identity", "codex_selection", "detail_gate", "review_grid"):
     local_file = LOCAL / (module + ".py")
     if not local_file.is_file() or local_file.resolve()!=local_file:
         sys.exit("BLIND_PENDING 本包文件缺失或为外部链接，请完整解压当前 ZIP。")
@@ -152,11 +152,11 @@ def run(a):
     rules.require(not a.sheet.is_symlink() and not sheet.is_relative_to(blind.ROOT),
                   "只能提交实际项目内的正常记录")
     if a.stage == "detail":
-        rules.require(a.scene and sheet.name == "review.json", "十六区阶段必须指定原工程和 review.json")
+        rules.require(a.scene and sheet.name == "review.json", "局部审片阶段必须指定原工程和 review.json")
         import detail_gate
         detail_gate.read_capture(root, a.scene.resolve(strict=True))
     else:
-        rules.require(a.scene is None, "--scene 只用于十六区")
+        rules.require(a.scene is None, "--scene 只用于局部审片")
     if a.stage == "frame":
         rules.require(a.role and a.root, "整幅检查需要 --root 和 --role")
     else:

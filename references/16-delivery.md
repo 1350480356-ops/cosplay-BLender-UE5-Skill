@@ -12,7 +12,7 @@
 python -B -X utf8 scripts/review_page.py init ../project --name "我的场景" --edition V01 --shot "主机位"
 ~~~
 
-开工后先记录交付范围、是否选用 UE5、要求的分数和构图。拍早期试片，保留固定机位。布景过程中采集灰模、侧视结构和接景站位，正式出片后制作干净底图、选区和原寸裁片。填好[单图记录](../templates/review.json)与[资产表](../templates/assets.csv)。按[全图 16 处放大精修](20-final-zoom.md)运行 zoom，逐格打开原寸图、记录复核结论。修改后再运行 build 与 check。
+开工后先记录交付范围、是否选用 UE5、要求的分数和构图。拍早期试片，保留固定机位。布景过程中采集灰模、侧视结构和接景站位，正式出片后制作干净底图、选区和原寸裁片。填好[单图记录](../templates/review.json)与[资产表](../templates/assets.csv)。按[全图分区放大精修](20-final-zoom.md)运行 zoom，逐格打开原寸图、记录复核结论。修改后再运行 build 与 check。
 
 ~~~sh
 python -B -X utf8 scripts/review_page.py zoom ../project/审片清单.json
@@ -22,7 +22,7 @@ python -B -X utf8 scripts/review_page.py check ../project/审片清单.json
 ~~~
 
 - `init` 先产生可打开的待补页面。初始化成功的退出码 0 只表示建页成功。
-- `zoom` 读取正式原图，按完整像素分成十六区。准备裁片后按[盲审流程](blind-review.md)独立逐格复核并验签。换源图后旧记录不再适用。
+- `zoom` 读取正式原图，按完整像素按布局分区。准备裁片后按[盲审流程](blind-review.md)独立逐格复核并验签。换源图后旧记录不再适用。
 - `build` 读取磁盘上的证据，生成 `<项目名>_审片.html` 和 `<项目名>_审片_核验.json`。只刷新本工具生成、未手改且同项目同版本同机位的文件。改了图、表格或模板就重建。
 - `check` 只读重算文件哈希、机位、图证、分值与页面内容。两步均返回 0 且最后显示 `PAGE_OK` 后才可按页面标明的范围报告验收。2 代表阶段页、资料不合格、缺页或内容过期。1 代表调用或输入异常。收到错误时先查具体项目并修复，不能靠删掉要求或虚填数据过关。
 - `scope` 正式场景填 `scene`。进度、单项结果和中途试片用 `stage`，同样生成 HTML，页面标出未完成项。禁止把阶段结果报作完整成片。只读咨询不擅自创建工程。暂停后不继续提交新渲染。
@@ -36,8 +36,8 @@ python -B -X utf8 scripts/review_page.py check ../project/审片清单.json
 |---|---|
 | 片名、镜头和范围 | `name`、`edition`、`shot`、`engine`、`subtitle`。`target` 最低为 9，若用户要求更高则写实际门槛。`caption` 写一行画面内容，`composition` 写参考取舍，`composite` 写放人顺序、脚影和遮挡，`limits` 如实写局限。 |
 | 工程、成片、净底 | `files.project` 指向 .blend。`project_note` 可写已核实的贴图打包情况。`final` 和 `clean` 分别指向成片与同机位净底原图。`preview` 与 `clean_preview` 可选，用等比例小图加快打开。图片可用 PNG、JPEG 或 WebP，交付原图优先无损 PNG。 |
-| 全图 16 处放大精修 | 首页总览可直接定位成片、净底及已选 UE5 成片。清单 zoom.before 指向同尺寸旧图，zoom.caption 说明对比重点。缺少同尺寸旧图时保留当前原图的分区检查。核验记录的 zoom 字段给出数量、最低分和表格路径。 |
-| 逐区与逐件 | 新建模交付必须填 `files.detail` 指向[十六区验收](19-regions.md)的 `check.json`，连同检查目录内原图、物件、附检、评分及页面一并保留。核对工程、帧号、成片及净底的正式报告。旧版缺证据时在限制中写明。 |
+| 全图分区放大精修 | 首页总览可直接定位成片、净底及已选 UE5 成片。清单 zoom.before 指向同尺寸旧图，zoom.caption 说明对比重点。缺少同尺寸旧图时保留当前原图的分区检查。核验记录的 zoom 字段给出数量、最低分和表格路径。 |
+| 逐区与逐件 | 新建模交付必须填 `files.detail` 指向[分区验收](19-regions.md)的 `check.json`，连同检查目录内原图、物件、附检、评分及页面一并保留。核对工程、帧号、成片及净底的正式报告。旧版缺证据时在限制中写明。 |
 | 设备与光追 | [自动拍摄](17-gpu.md)后，`files.gpu` 指向生成成片或 EXR 母版的 `gpu.json`，`files.clean_gpu` 指向生成净底的报告。按报告中 `selected.output` 找原文件。对比尺寸、SHA-256、正式帧状态和后端。若只与 EXR 匹配，页面标明依据是母版。保留 `still-序号/文件` 原目录结构时也会尝试自动查找上一级报告。旧图无报告可留空，说明未核实。不要把试拍报告套到另一张图。 |
 | 同机位修订、灰模、视差 | `files.before` 是固定相机的早期全幅图，`clay` 为无材质或简化着色实拍，`left`、`right` 为真实平移相机拍摄的等尺寸图。`views` 对应下拉内容分别写净底差异、修改原因、灰模隐藏项及视差观察。`left_cm`、`right_cm` 均填正的平移距离。不要用同一张图做平移假象。 |
 | 分层与交付 | `files.psd` 和 `psd_info` 分别指向成品和 [plate_psd.py](../scripts/plate_psd.py) 的读回 JSON。`exr` 指向合成母版。`guide` 是本项目的交付说明，写清人像占位层、透明层顺序、色彩处理及限制。 |

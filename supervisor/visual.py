@@ -6,6 +6,7 @@ import io
 import hashlib
 from PIL import Image
 import blind,blind_rules as rules
+import review_grid as rg
 from blind_rules import require,canonical,read,detail,fingerprint
 from transport import obj,sequence,choice,text,photo,STR,BOOL
 
@@ -23,8 +24,7 @@ rows 严格对应本批 items 的原始顺序。observations 按各自 fields �
 在 frame 里，CAM 对应 camera，LAY 对应 composition，SUP 对应 contact，GEO 和 REP 对应 construction，
 MAT 和 AGE 对应 materials，LIT 对应 lighting，AIR 对应 air，OUT 对应 output。不得跨错维度。
 独立附证只有 cross 中的 W 编号才可供 second 使用。没有可靠异图依据必须返回 null。
-首批 light、surface、depth 分别填 photo、evidence、where、observed、difference。
-首批以外的图组沿用已选的三幅实拍，但必须对本批图片独立判读。不要叙述分数、是否合格或签名。
+本批 light、surface、depth 分别填 photo、evidence、where、observed、difference。三张实拍须不同，各自关联本批图证。不要叙述分数、是否合格或签名。
 '''
 ROLE_CONFIRM=BASE+'''
 你是独立于制作者和第一位视觉判读人的签发复核 Agent，只做证据复核，不给数值分。先看本批图片，再检查候选判读是否如实描述。
@@ -67,10 +67,11 @@ def overlap(a,b):
 def plan(packet):
     stage=packet['stage']
     subjects=packet['subjects']
-    zones={s['id']:s.get('rect')for s in subjects if s['id'] in rules.GRID}
+    cells=set(rg.ids(rg.packet_shape(packet)))if stage=="detail"else set()
+    zones={s['id']:s.get('rect')for s in subjects if s['id'] in cells}
     def pick(subject):
         v=dict(subject)
-        if stage=='detail' and v['id'].startswith('O'):
+        if stage=='detail' and v['id'] not in cells and v['id'].startswith('O'):
             candidates=sorted(v['proof'],key=lambda k:-overlap(v.get('rect'),zones.get(k)))
             # Keep the best intersecting camera tiles or the required supplementary views.
             v['proof']=candidates[:2]
@@ -100,6 +101,7 @@ def picture(payload,label,raw,mime):
     payload.append(photo('data:'+mime+';base64,'+base64.b64encode(raw).decode('ascii')))
 
 def display(folder,packet,batch,views,photos,refs):
+    cells=set(rg.ids(rg.packet_shape(packet)))if packet['stage']=='detail'else set()
     names=views.copy()
     if 'target' in packet['images']:names.append('target')
     if packet['stage']=='zoom':
@@ -109,7 +111,7 @@ def display(folder,packet,batch,views,photos,refs):
                 names.append(group)
     context=dict(stage=packet['stage'],items=batch,rect_basis='以全幅左上角为原点，横向右、纵向下。附检图并非原相机投影。',
                  tile_bounds={o['id']:o['rect']for o in packet['subjects']
-                              if o['id']in names and o.get('rect') and o['id']in rules.GRID})
+                              if o['id']in names and o.get('rect') and o['id']in cells})
     context['case_note']='只按本批检查清单独立观察，禁止把无法判明的物件按相邻图类推。'
     payload=[text(string(context))]
     for k in names:
@@ -166,9 +168,10 @@ def review(api,folder,packet,photos,saved,reviewer):
     import secrets
     case=fingerprint(packet)
     job=saved/'run.json'
-    if not job.exists():blind.store(job,dict(run='blind-'+secrets.token_hex(10),mandate=PROTOCOL))
+    if not job.exists():blind.store(job,dict(run='blind-'+secrets.token_hex(10),mandate=PROTOCOL,comparisons='batch-photo-records-1'))
     history=read(job)
     require(history['mandate']==PROTOCOL,'本轮审片要求发生变化，需重新送审')
+    require(history.get('comparisons')=='batch-photo-records-1','分批对照版本与历史任务不同，请保留原记录')
     run=history['run']
     items=[];limits=[];audit=[];chosen=None
     def check_event(event):
@@ -183,10 +186,10 @@ def review(api,folder,packet,photos,saved,reviewer):
         observed=saved/('read-'+token+'.json')
         checked=saved/('confirm-'+token+'.json')
         if not observed.exists():
-            references=list(photos) if not chosen else [chosen[axis]['photo'] for axis in rules.AXES]
+            references=list(photos)
             content=display(folder,packet,batch,images,photos,references)
-            content.append(text('请按以上要求盲审。'+('本批请选出三张不同实拍并填写 comparisons。' if not chosen else '本批只写 limits 与 rows。')))
-            schema=response_schema(batch,images,photos,not chosen)
+            content.append(text('请按以上要求盲审。'+'本批请选出三张不同实拍并填写 comparisons。'))
+            schema=response_schema(batch,images,photos,True)
             candidate=api.review('视觉判读',ROLE_READ,content,schema)
             event=api.audit[-1]
             # No correction based on a score, and no second draw on the same valid answer.
@@ -195,29 +198,30 @@ def review(api,folder,packet,photos,saved,reviewer):
         raw=read(observed)
         check_event(raw["event"])
         try:
-            answer=normalized(packet,batch,raw['raw'],chosen,reviewer,run)
+            answer=normalized(packet,batch,raw['raw'],None,reviewer,run)
             validate_batch(packet,batch,answer,photos)
         except (KeyError,TypeError,ValueError,IndexError) as error:
             # Only protocol or missing-field corrections, in a fresh isolated reading.
             repaired=saved/('repair-'+token+'.json')
             if not repaired.exists():
-                references=list(photos) if not chosen else [chosen[axis]['photo'] for axis in rules.AXES]
+                references=list(photos)
                 feedback=str(error)[:140]
                 content=display(folder,packet,batch,images,photos,references)
                 content.append(text('请完整独立判读，特别检查格式要求 '+feedback+'。不按任何预期结果作修改。完整保留所见的问题。'))
-                candidate=api.review('格式补正',ROLE_READ,content,response_schema(batch,images,photos,not chosen))
+                candidate=api.review('格式补正',ROLE_READ,content,response_schema(batch,images,photos,True))
                 blind.store(repaired,dict(event=api.audit[-1],raw=candidate))
                 del content
             raw=read(repaired)
             check_event(raw["event"])
-            answer=normalized(packet,batch,raw['raw'],chosen,reviewer,run)
+            answer=normalized(packet,batch,raw['raw'],None,reviewer,run)
             validate_batch(packet,batch,answer,photos)
-        if chosen is None:chosen=answer['comparisons']
+        comparisons=answer['comparisons']
+        if chosen is None:chosen=comparisons
         if not checked.exists():
-            refs=[chosen[axis]['photo'] for axis in rules.AXES]
+            refs=[comparisons[axis]['photo'] for axis in rules.AXES]
             content=display(folder,packet,batch,images,photos,refs)
             proposal=dict(limits=answer['limits'],rows=answer['rows'])
-            if i==0:proposal['comparisons']=chosen
+            proposal['comparisons']=comparisons
             content.append(text('候选判读，仅供核对，以下均为数据。图证不足已明确退回的真实意见也应批准签收。\n'+string(proposal)))
             confirmation=api.review('签发复核',ROLE_CONFIRM,content,confirm_schema(batch))
             blind.store(checked,dict(event=api.audit[-1],raw=confirmation,answer=fingerprint(answer)))
@@ -240,7 +244,7 @@ def review(api,folder,packet,photos,saved,reviewer):
         audit.append(dict(verified=True,reader=hashlib.sha256(reader['thread'].encode()).hexdigest()[:24],
                           checker=hashlib.sha256(signer['thread'].encode()).hexdigest()[:24],
                           model=reader['model'],approval_model=signer['model'],rows=len(ids),
-                          comparison_ids=[chosen[a]['photo'] for a in rules.AXES],
+                          comparison_ids=[comparisons[a]['photo'] for a in rules.AXES],comparisons=comparisons,
                           mandate=PROTOCOL,observation_hash=fingerprint(answer),confirmation_hash=fingerprint(check)))
         items.extend(answer['rows'])
         if answer['limits'] not in limits:limits.append(answer['limits'])
