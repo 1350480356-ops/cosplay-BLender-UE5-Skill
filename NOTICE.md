@@ -10,6 +10,10 @@ Copyright (c) 2026 COS Backplate Lab contributors
 - 跨引擎测点工具通过 JSON 交换数据。Blender 端由 [recast_source_blender.py](scripts/recast_source_blender.py) 执行。通用入口 [recast_mesh.py](scripts/recast_mesh.py) 和 Unreal 端由 MIT 覆盖。Blender、Unreal Engine、Python 环境和外部依赖均未随包分发，分别适用各自条款。
 - 摄影参照采用单独的 CC0 许可。用户工程、照片和自行取得的资产不会因为使用此工具而获得新的授权。
 
+## 可选的外部工具
+
+TripoSG、模型权重、Tripo Studio、官方 MCP 服务与配套技能由各自提供方维护。安装包只包含本项目编写的调用适配器和操作说明。使用前查看[上游代码与许可](https://github.com/VAST-AI-Research/TripoSG)、[权重说明](https://huggingface.co/VAST-AI/TripoSG)和 [Studio 连接说明](https://github.com/Tripo-Developer/Tripo-Studio-MCP)。项目许可不会改变第三方软件、模型或所生成资产的授权范围。
+
 ## 方法参考与图像
 
 装配检查的设计参考了 [arjun988/blender-skills v2.0.0](https://github.com/arjun988/blender-skills/tree/5f890abf8225da5b70e950ec6ccdc6398d316cc0) 的道具、车辆、硬表面、几何节点和布料主题。感谢原作者及贡献者。上游声明为 **Copyright (c) 2026 blender-skills contributors**。随附[上游 MIT 原文](LICENSES/blender-skills-MIT.txt)。本包不附该项目的技能目录，无需安装它。布料物理由 Blender 原生解算器执行，本项目实现挂布配置、接触测量和审片记录。

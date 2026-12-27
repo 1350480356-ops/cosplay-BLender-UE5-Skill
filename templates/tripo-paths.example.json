@@ -1,0 +1,10 @@
+{
+  "primary": [
+    "../library"
+  ],
+  "backup": [
+    "../reserve"
+  ],
+  "index": [],
+  "catalog": []
+}

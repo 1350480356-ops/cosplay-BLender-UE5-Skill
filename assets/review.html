@@ -581,6 +581,11 @@ if(m.detail_review){
  box.append(link(d.url,'打开十六区审片 ↗'),
   node('span','16 区最低 '+d.low.zones+' 分 · '+d.count.toLocaleString()+' 条物件与部件记录，最低 '+d.low.items+' 分'),
   link(d.review,'逐项核验 ↗'));
+ if(d.sources){
+  const labels={reused:'复用',structure:'结构与特效',manual:'授权手工例外',alternative:'授权替代'};
+  const routeText=Object.entries(d.sources.routes).map(([k,n])=>(labels[k]||k)+' '+n).join(' · ');
+  box.append(node('span','资产来源　'+d.sources.assets+' 组 · '+routeText));
+ }
 }
 if(m.ue){
  const device=m.ue.device;

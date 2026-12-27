@@ -113,6 +113,14 @@ def make(root,result,template=None,previous=None,summary=None,mini=None,external
     text=template.read_text('utf-8')
     gate.require(text.count('@@DATA@@')==1 and text.count('@@TITLE@@')==1,'Unexpected HTML template')
     page=text.replace('@@TITLE@@',html.escape(m['title'])).replace('@@DATA@@',payload)
+    sources=gate.tripo_sources.summary(inv.get('sources'))
+    if sources:
+        labels={'reused':'复用','structure':'结构与特效','manual':'授权手工例外','alternative':'授权替代'}
+        line=' · '.join(f'{labels.get(k,k)} {v}' for k,v in sources['routes'].items())
+        block=('<details id="prop-sources" class="assy"><summary>资产来源　'+str(sources['assets'])+
+               ' 组 · '+str(sources['originals'])+' 个原物件</summary><p>'+html.escape(line)+
+               '</p><p>仅统计母件与技术结构。每个实例的构图、支承、磨损和得分另见逐件盲审。</p></details>')
+        page=page.replace('</header>', '</header>'+block,1)
     if inv.get('assembly'):
         page=page.replace('</header>', '</header>'+assembly_panel(inv['assembly']),1)
     return page.encode('utf-8')

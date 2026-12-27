@@ -20,6 +20,7 @@ HERE = Path(__file__).resolve().parent
 sys.path.insert(0,str(HERE))
 import verify_dual
 import detail_gate as gate
+import tripo_sources
 import print_density
 
 BACKENDS = ('OPTIX','HIP','ONEAPI','METAL','CUDA')
@@ -421,6 +422,9 @@ def main(argv):
         if not a.scene or not a.scene.is_file() or a.scene.suffix.lower()!='.blend':
             p.error('render needs --scene with a saved .blend file')
         a.scene=a.scene.resolve()
+        if a.task in ('tiles','still'):
+            source_report=tripo_sources.verify(a.scene,frame=a.frame)
+            print('SOURCES_OK',source_report['assets'],source_report['originals'])
         if a.task=='still' and not a.detail:
             a.task='tiles'
             print('A full camera render requires --detail. Collecting 16 local regions first.')

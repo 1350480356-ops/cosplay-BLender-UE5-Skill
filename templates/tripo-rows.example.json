@@ -1,0 +1,72 @@
+{
+  "reused": {
+    "route": "reused",
+    "library_source": "original/item.blend",
+    "source_sha256": ""
+  },
+  "structure": {
+    "route": "structure",
+    "kind": "interface",
+    "basis": ""
+  },
+  "TripoSG": {
+    "route": "TripoSG",
+    "online_search": "",
+    "missing_reason": "",
+    "input": "prop.png",
+    "model": "prop.glb",
+    "mesh_sha256": "",
+    "master": "master.blend",
+    "readback": "master.readback.json",
+    "receipt": "prop.tripo.json"
+  },
+  "Tripo Studio (mcp)": {
+    "route": "Tripo Studio",
+    "online_search": "",
+    "missing_reason": "",
+    "input": "prop.png",
+    "model": "prop.glb",
+    "mesh_sha256": "",
+    "master": "master.blend",
+    "readback": "master.readback.json",
+    "ledger": "../project.tripo-jobs.json",
+    "approval": "../approval.txt",
+    "channel": "mcp",
+    "task_id": "",
+    "model_id": "",
+    "export_task_id": "",
+    "export_id": ""
+  },
+  "Tripo Studio (web)": {
+    "route": "Tripo Studio",
+    "online_search": "",
+    "missing_reason": "",
+    "input": "prop.png",
+    "model": "prop.glb",
+    "mesh_sha256": "",
+    "master": "master.blend",
+    "readback": "master.readback.json",
+    "ledger": "../project.tripo-jobs.json",
+    "approval": "../approval.txt",
+    "channel": "web",
+    "workspace_id": "",
+    "creation_proof": "generation.txt",
+    "export_proof": "export.txt"
+  },
+  "manual": {
+    "route": "manual",
+    "online_search": "",
+    "missing_reason": "",
+    "exception_authorization": "",
+    "failure_record": "",
+    "authorization_record": ""
+  },
+  "alternative": {
+    "route": "alternative",
+    "online_search": "",
+    "missing_reason": "",
+    "exception_authorization": "",
+    "failure_record": "",
+    "authorization_record": ""
+  }
+}
