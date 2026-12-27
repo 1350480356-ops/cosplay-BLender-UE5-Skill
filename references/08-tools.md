@@ -1,5 +1,7 @@
 # 工具手册
 
+[装配、硬表面、节点排布与软装](22-assembly.md)　先在副本登记要测量的结构。程序读取当帧的实际几何，检查失败先返修。
+
 开工先读[独立盲审与签发](blind-review.md)。每个阶段先匿名送审、验签入表，再运行下列出片与验证命令。
 
 [印刷出图与检查](21-print.md)　用 [print_density.py](../scripts/print_density.py) 的 `check` 回读正式 PNG、PSD 的横纵 300 PPI 与打印尺寸。用 `export` 将外部显影图另存为 300 PPI 交付文件。

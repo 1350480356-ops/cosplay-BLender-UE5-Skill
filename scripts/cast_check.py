@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 COS Backplate Lab contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Provided without warranty. See LICENSES/GPL-3.0-or-later.txt.
+
 """Probe a subject's standing area for geometric shadows from selected props.
 Use from Blender in background mode. Writes a fresh JSON report only, never saves the scene.
 """

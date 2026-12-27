@@ -7,6 +7,36 @@ import detail_gate as gate
 def url(rel):
     return quote(str(rel).replace('\\','/'),safe='/._-')
 
+def assembly_panel(record):
+    if not record:
+        return ""
+    labels={"mount":"安装面","drive":"轴与孔","shell":"硬表面","row":"重复构件","cloth":"挂布"}
+    rows=[]
+    for r in record["checks"]:
+        k=r["kind"]
+        v=r.get("measured",{})
+        if r.get("issues"):
+            info="待复查"
+        elif k in ("mount","drive"):
+            info=f"横向偏差 {v['radial_mm']:.3f} mm　轴向 {v['axial_mm']:.3f} mm　夹角 {v['tilt_deg']:.3f}°"
+        elif k=="shell":
+            info=f"开边 {v['open_edges']}　异常边 {v['invalid_edges']}　退化面 {v['zero_faces']}"
+            if "arc_radius_mm" in v:
+                info+=f"　抽测半径 {v['arc_radius_mm']:.3f} mm"
+        elif k=="row":
+            info=f"实测 {v['observed_count']} / 计划 {v['expected_count']} 件　最大中心偏差 {v['max_center_error_mm']:.3f} mm"
+        else:
+            info=f"挂点偏移 {v['max_pin_shift_mm']:.3f} mm　垂落 {v['drop_mm']:.2f} mm　越界样本 {v['deep_samples']}"
+            if "max_sink_mm" in v and "section_samples" in v:
+                info+=f"　最大压入 {v['max_sink_mm']:.3f} mm　交截补测 {v['section_samples']} 点"
+        rows.append('<div class="assyRow"><span>'+html.escape(labels[k])+'</span><b>'+
+                    html.escape(r["id"])+'</b><span>'+'　'.join('<span style="white-space:nowrap">'+html.escape(q)+'</span>' for q in info.split('　'))+'</span></div>')
+    return ('<details id="assembly" class="assy"><summary>装配实测　'+str(len(rows))+
+            ' 项　·　第 '+str(int(record["frame"]))+' 帧</summary>'
+            '<p class="minor">仅展示清单中指定的结构和采样点。分数仍由独立审片流程产生。</p>'+
+            ''.join(rows)+'</details>')
+
+
 def make(root,result,template=None,previous=None,summary=None,mini=None,external=None):
     root=Path(root).resolve()
     c=gate.load(root/'tiles.json')
@@ -82,4 +112,7 @@ def make(root,result,template=None,previous=None,summary=None,mini=None,external
     payload=json.dumps(m,ensure_ascii=False,allow_nan=False,separators=(',',':')).replace('<',r'\u003c').replace('>',r'\u003e').replace('&',r'\u0026')
     text=template.read_text('utf-8')
     gate.require(text.count('@@DATA@@')==1 and text.count('@@TITLE@@')==1,'Unexpected HTML template')
-    return text.replace('@@TITLE@@',html.escape(m['title'])).replace('@@DATA@@',payload).encode('utf-8')
+    page=text.replace('@@TITLE@@',html.escape(m['title'])).replace('@@DATA@@',payload)
+    if inv.get('assembly'):
+        page=page.replace('</header>', '</header>'+assembly_panel(inv['assembly']),1)
+    return page.encode('utf-8')

@@ -6,6 +6,22 @@
 
 The workflow covers camera matching, scene assembly, material wear, Cycles lighting, optional UE5 retakes, and an offline review page. Most of the field guides and the review interface are in Simplified Chinese.
 
+## Curtain and tablecloth checks in v1.2.1
+
+The new cloth module measures individual support groups, vertical drop and sampled penetration. It probes separate cuts where a thin or forked fitting crosses a face. Blender still runs the physics simulation. Existing `build.hang(...)` calls and `.blend.fit.json` plans remain valid. Run the measured check again for new depth readings. One frame cannot certify an entire simulation.
+
+From the skill folder, run the following test in a fresh Blender process. It creates a small test panel, advances through frame 12 and prints `CLOTH_FIT_OK` on success.
+
+~~~sh
+blender -b --factory-startup --disable-autoexec --python-exit-code 7 --python tests/cloth_blender.py
+~~~
+
+## Assembly checks in v1.2
+
+For a saved copy such as `room.blend`, place a project-specific `room.blend.fit.json` beside it. Adapt the [example](templates/assembly.json) to the shot. The [assembly guide](references/22-assembly.md) covers mating surfaces, shaft alignment, hard-surface topology, repeated modules and curtain samples. The optional builder can create a row with reserved openings, add a measured bevel, or set up a pinned cloth test on a copy. None of the builders runs during inspection.
+
+Declared checks run before region capture and are verified again before a final render. Previous projects without a plan keep their original workflow. Results describe measured geometry in one frame. The separate photographic review still determines release.
+
 ## Independent review in v1.1
 
 Use a fresh, isolated visual agent who did not build the scene. Give that agent only the anonymous packet. It records observations and defect levels against three separate photographic references for light, material response and depth. The builder cannot approve a shot by filling in numbers. The 28 offline [photo references](assets/photo-bench/gallery.html) comprise 12 flat camera photographs and 16 perspective views from photographed panoramas. The [catalog](assets/photo-bench/index.json) lists provenance and hashes. [Poly Haven CC0 asset terms](https://polyhaven.com/license) cover those photographs.
@@ -44,7 +60,7 @@ $img = "../cos-image-env/Scripts/python.exe"
 & $img -B -X utf8 tools/check.py --full
 ~~~
 
-On macOS or Linux, use `python3 -m venv ../cos-image-env` and call `../cos-image-env/bin/python` for the three commands that follow. The full suite runs ten groups of tests. The image stack has been checked on Windows.
+On macOS or Linux, use `python3 -m venv ../cos-image-env` and call `../cos-image-env/bin/python` for the three commands that follow. The full suite runs twelve groups of tests. The image stack has been checked on Windows.
 
 ## Example
 
@@ -83,5 +99,9 @@ A 7680 × 4320 image at 300 PPI prints at about 65.02 × 36.58 cm. The pixel dim
 ## Sharing a project
 
 The review HTML references its surrounding files. Keep the entire delivery directory together and outside the public repository. Before sharing a bug report, remove client photographs, licensed assets, absolute paths, device identifiers and credentials.
+
+## License and credits
+
+The default is [MIT](LICENSE). Blender API files and examples tagged GPL use [GPL-3.0-or-later](LICENSES/GPL-3.0-or-later.txt). Photo samples retain CC0 terms and artist credits. See [notices and attributions](NOTICE.md) for the scope and acknowledgements.
 
 [Skill instructions](SKILL.md) · [Tool reference](references/08-tools.md) · [Delivery checks](references/16-delivery.md) · [Print workflow](references/21-print.md)

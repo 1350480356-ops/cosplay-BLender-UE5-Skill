@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 COS Backplate Lab contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Provided without warranty. See LICENSES/GPL-3.0-or-later.txt.
+
 """Read a perspective camera and shared landmarks from Blender in a new background process. Never saves the scene.
 Input JSON uses {"frames":[1,2],"landmarks_m":[...]} in shared UE-world axes, metres, or {"objects":[...]} naming Blender objects.
 Assumes the export mapping (X, Y, Z) in Blender to (Y, X, Z) in UE. Full-frame square pixels only.

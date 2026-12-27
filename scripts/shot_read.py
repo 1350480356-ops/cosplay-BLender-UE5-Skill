@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 COS Backplate Lab contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Provided without warranty. See LICENSES/GPL-3.0-or-later.txt.
+
 """Blender 5.x. Measure a perspective shot from a saved file without saving it."""
 import bpy,math,sys,json
 from pathlib import Path

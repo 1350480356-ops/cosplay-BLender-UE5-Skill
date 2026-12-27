@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 COS Backplate Lab contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Provided without warranty. See LICENSES/GPL-3.0-or-later.txt.
+
 """Read-only Blender audit. Run with --disable-autoexec, one file per process."""
 import bpy,sys,json,os,math
 from pathlib import Path

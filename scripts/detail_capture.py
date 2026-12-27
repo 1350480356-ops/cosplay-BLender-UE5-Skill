@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 COS Backplate Lab contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Provided without warranty. See LICENSES/GPL-3.0-or-later.txt.
+
 """Private Blender worker functions for camera-border proof. Called only by cycles_worker.py."""
 import hashlib
 import json
@@ -7,6 +11,7 @@ import re
 import time
 
 import detail_gate as gate
+import assembly_scene
 from blender_print import render_png
 
 NON_RENDERABLE={'CAMERA','EMPTY','LIGHT','LIGHT_PROBE','SPEAKER','ARMATURE','LATTICE'}
@@ -134,6 +139,7 @@ def recheck(bpy,payload):
     expected=gate.load(folder/'subjects.json')
     gate.require(camera(bpy.context.scene)==capture['camera'],'Camera or display settings changed')
     current=inventory(bpy,capture['source_sha256'],capture['rows'])
+    assembly_scene.check_before(bpy,Path(payload['scene']),current)
     gate.require(current==expected,'External dependencies, objects or evaluated transforms changed')
 
 
@@ -154,6 +160,7 @@ def shoot(bpy,cfg,folder):
     bpy.context.view_layer.update()
     camera_data=camera(scene)
     subjects=inventory(bpy,src,grid)
+    assembly_scene.check_before(bpy,Path(cfg['scene']),subjects,folder)
     gate.write(folder/'subjects.json',subjects)
     samples=cfg.get('samples') or min(scene.cycles.samples,160)
     scene.cycles.samples=samples
@@ -189,6 +196,7 @@ def shoot(bpy,cfg,folder):
     gate.require(gate.hashfile(Path(cfg['scene']))==src,'Source changed while collecting the regions')
     gate.require(camera(scene)==camera_data and dependencies(bpy)==subjects['dependencies'],
                  'Camera or dependencies changed during review')
+    gate.verify_assembly(subjects,Path(cfg['scene']),archive=False)
     manifest=dict(schema='tile-run-1',source_sha256=src,source_name=Path(cfg['scene']).name,kind='grid4',
       camera=camera_data,padding=pad,samples=samples,rows=grid,engine=scene.render.engine,
       inventory_sha256=gate.hashfile(folder/'subjects.json'),object_count=len(subjects['objects']))

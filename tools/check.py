@@ -7,7 +7,7 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-CORE = ("smoke", "delivery", "devices", "light_response", "studio", "regions", "print_output", "blind_review")
+CORE = ("smoke", "delivery", "devices", "light_response", "studio", "regions", "print_output", "blind_review", "assembly", "cloth_report")
 IMAGE = ("final_zoom","blind_flow")
 MODULES = ("numpy", "cv2", "OpenEXR", "PyOpenColorIO", "PIL.Image", "psd_tools")
 

@@ -54,6 +54,26 @@ def grid_for(w,h,pad):
                   rect=[max(0,l-pad),max(0,t-pad),min(w,r+pad),min(h,b+pad)]))
     return rows
 
+def verify_assembly(subjects,scene,archive=False):
+    """Reports are part of the hashed inventory. A file cannot be silently removed."""
+    report=subjects.get("assembly")
+    if report is not None:
+        require(isinstance(report,dict) and report.get("schema")=="cos-assembly-result-1"
+                and report.get("scene_sha256")==subjects.get("source_sha256")
+                and report.get("frame")==subjects.get("frame")
+                and report.get("within_limits") is True
+                and isinstance(report.get("checks"),list) and report["checks"]
+                and all(isinstance(x,dict) and x.get("issues")==[] and x.get("measured")
+                        for x in report["checks"]), "Assembly check missing or failed")
+    if scene is not None and not archive:
+        path=Path(str(scene)+".fit.json")
+        require(not path.is_symlink() and (not path.exists() or path.is_file()),
+                "Invalid assembly sidecar")
+        require((report is None and not path.exists()) or
+                (report is not None and path.is_file() and hashfile(path)==report.get("plan_sha256")),
+                "Assembly plan changed. Recheck the saved scene and repeat the regions.")
+
+
 def read_capture(folder,scene=None,frame=None,archive=False):
     root=folder.resolve()
     tr=safe(root,'tiles.json')
@@ -99,6 +119,7 @@ def read_capture(folder,scene=None,frame=None,archive=False):
     require(codes and all(isinstance(k,str) and k.strip()for k in codes) and len(set(codes))==len(codes),'Empty inventory or duplicate objects')
     if not archive or 'object_count' in capture:
         require(len(codes)==capture.get('object_count'),'Inventory count changed')
+    verify_assembly(subjects,scene,archive)
     return capture,subjects
 
 def prepare(folder):

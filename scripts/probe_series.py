@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 COS Backplate Lab contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Provided without warranty. See LICENSES/GPL-3.0-or-later.txt.
+
 """Cycles still experiment. Run only inside a new background Blender process.
 
 Keep the camera and scene fixed. Sample one lighting state twice around a

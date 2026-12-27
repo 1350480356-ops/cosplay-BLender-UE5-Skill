@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 COS Backplate Lab contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Provided without warranty. See LICENSES/GPL-3.0-or-later.txt.
+
 """Render a selected reference sphere and four neutral cards without saving any changes to the .blend.
 Run on a complete perspective still. Coordinates are in world metres with Z up. Native Blender 5.3.
 """

@@ -1,5 +1,6 @@
 """Package only the explicitly listed public files into two reproducible archives."""
 import argparse
+import ast
 import hashlib
 import os
 from pathlib import Path, PurePosixPath
@@ -9,7 +10,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parents[1]
 NAME = 'cos-backplate-lab'
-VERSION = '1.1.0'
+VERSION = '1.2.1'
 LIST = ROOT / 'tools' / 'release-files.txt'
 REPO_ONLY = {'.gitignore', '.gitattributes', 'tools/bundle.py', 'tools/release-files.txt'}
 DOC_ART = 'docs/capabilities-zh.png'
@@ -39,11 +40,37 @@ def approved_files():
             if re.search(r'(?im)(?:(?<![\w\\])[A-Za-z]:[\\/]|file:[/]{2}|(?:^|\s)/(?:Users|home)/[^/\s]+/)', text):
                 raise ValueError(f'Review local path in {name}')
         result[name] = data
-    for essential in ('SKILL.md', 'README.md', 'agents/openai.yaml', 'assets/review.html',
+    for essential in ('LICENSE', 'NOTICE.md', 'LICENSES/GPL-3.0-or-later.txt',
+                      'LICENSES/blender-skills-MIT.txt', 'scripts/cloth_fit.py',
+                      'tests/cloth_blender.py', 'tests/cloth_report.py',
+                      'scripts/recast_mesh.py', 'scripts/recast_source_blender.py',
+                      'SKILL.md', 'README.md', 'agents/openai.yaml', 'assets/review.html',
                       'assets/detail.html', 'scripts/blender_print.py', 'scripts/print_density.py',
                       'tools/check.py','scripts/blind.py','references/blind-review.md','assets/photo-bench/gallery.html', DOC_ART):
         if essential not in result:
             raise ValueError(f'Missing required entry {essential}')
+    # Refuse a release missing the two referenced license texts or Blender file notices.
+    for name, marker in (("LICENSE", "Copyright (c) 2026 COS Backplate Lab contributors"),
+                         ("LICENSES/GPL-3.0-or-later.txt", "END OF TERMS AND CONDITIONS"),
+                         ("LICENSES/blender-skills-MIT.txt", "Copyright (c) 2026 blender-skills contributors")):
+        if marker not in result[name].decode("utf-8"):
+            raise ValueError(f"Check license text in {name}")
+    blender_modules = {"bpy", "bpy_extras", "mathutils", "bmesh"}
+    for name, data in result.items():
+        if not name.endswith(".py"):
+            continue
+        text = data.decode("utf-8")
+        modules = set()
+        for node in ast.walk(ast.parse(text, name)):
+            if isinstance(node, ast.Import):
+                modules.update(item.name.split(".")[0] for item in node.names)
+            if isinstance(node, ast.ImportFrom) and node.module:
+                modules.add(node.module.split(".")[0])
+            if isinstance(node, ast.Name) and node.id == "bpy":
+                modules.add("bpy")
+        if modules & blender_modules and not any(
+                line == "# SPDX-License-Identifier: GPL-3.0-or-later" for line in text.splitlines()[:5]):
+            raise ValueError(f"Review Blender license tag in {name}")
     sys.path.insert(0, str(ROOT / "scripts"))
     import blind_rules
     certified = {"assets/photo-bench/"+r["file"] for r in blind_rules.catalog().values()}
@@ -65,7 +92,7 @@ def install_files(data):
 def pack(path, files):
     with ZipFile(path, 'x') as bundle:
         for name, body in sorted(files.items()):
-            item = ZipInfo(f'{NAME}/{name}', date_time=(2026, 12, 26, 0, 0, 0))
+            item = ZipInfo(f'{NAME}/{name}', date_time=(2026, 12, 27, 0, 0, 0))
             item.create_system = 3
             item.external_attr = 0o100644 << 16
             bundle.writestr(item, body, compress_type=ZIP_DEFLATED, compresslevel=9)

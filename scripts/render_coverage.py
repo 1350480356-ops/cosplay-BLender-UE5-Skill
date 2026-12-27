@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 COS Backplate Lab contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Provided without warranty. See LICENSES/GPL-3.0-or-later.txt.
+
 """Make a surface-only Cycles Cryptomatte donor in a fresh Blender background process.
 Supported scenes have opaque mesh surfaces or one directly connected Principled BSDF with Alpha per cutout.
 Run on the original render file/frame and do not change DOF or any geometry. This file never saves the .blend.

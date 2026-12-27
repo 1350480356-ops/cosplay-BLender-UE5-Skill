@@ -3,6 +3,10 @@
 .github/ISSUE_TEMPLATE/bug_report.md
 .gitignore
 CHANGELOG.md
+LICENSE
+LICENSES/GPL-3.0-or-later.txt
+LICENSES/blender-skills-MIT.txt
+NOTICE.md
 README.en.md
 README.md
 SKILL.md
@@ -61,9 +65,13 @@ references/18-wear.md
 references/19-regions.md
 references/20-final-zoom.md
 references/21-print.md
+references/22-assembly.md
 references/blind-review.md
 references/reviewer-brief.md
 requirements.txt
+scripts/assembly_build.py
+scripts/assembly_metrics.py
+scripts/assembly_scene.py
 scripts/asset_index.py
 scripts/audit_scene.py
 scripts/blender_print.py
@@ -72,6 +80,7 @@ scripts/blind_rules.py
 scripts/camera_blender.py
 scripts/camera_ue.py
 scripts/cast_check.py
+scripts/cloth_fit.py
 scripts/cycles_worker.py
 scripts/detail_capture.py
 scripts/detail_gate.py
@@ -97,6 +106,7 @@ scripts/probe_series.py
 scripts/radiance_check.py
 scripts/rail_depth.py
 scripts/recast_mesh.py
+scripts/recast_source_blender.py
 scripts/render_coverage.py
 scripts/render_mrq_job.py
 scripts/repeat_read.py
@@ -105,6 +115,7 @@ scripts/review_page.py
 scripts/shot_plan.py
 scripts/shot_read.py
 scripts/verify_dual.py
+templates/assembly.json
 templates/assets.csv
 templates/brief.json
 templates/delivery.json
@@ -118,8 +129,12 @@ templates/paired-ue.json
 templates/review.json
 templates/surface-src.json
 templates/surface-target.json
+tests/assembly.py
+tests/assembly_blender.py
 tests/blind_flow.py
 tests/blind_review.py
+tests/cloth_blender.py
+tests/cloth_report.py
 tests/delivery.py
 tests/devices.py
 tests/final_zoom.py

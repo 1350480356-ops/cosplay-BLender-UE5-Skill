@@ -1,3 +1,7 @@
+# SPDX-FileCopyrightText: 2026 COS Backplate Lab contributors
+# SPDX-License-Identifier: GPL-3.0-or-later
+# Provided without warranty. See LICENSES/GPL-3.0-or-later.txt.
+
 """Blender background only. Project foot and head positions from a real floor mesh without modifying the project."""
 import bpy,json,sys,argparse,math
 from pathlib import Path
