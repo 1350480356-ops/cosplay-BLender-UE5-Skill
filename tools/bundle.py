@@ -10,7 +10,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parents[1]
 NAME = 'cos-backplate-lab'
-VERSION = '1.2.1'
+VERSION = '1.2.2'
 LIST = ROOT / 'tools' / 'release-files.txt'
 REPO_ONLY = {'.gitignore', '.gitattributes', 'tools/bundle.py', 'tools/release-files.txt'}
 DOC_ART = 'docs/capabilities-zh.png'
@@ -46,6 +46,18 @@ def approved_files():
                       'scripts/recast_mesh.py', 'scripts/recast_source_blender.py',
                       'SKILL.md', 'README.md', 'agents/openai.yaml', 'assets/review.html',
                       'assets/detail.html', 'scripts/blender_print.py', 'scripts/print_density.py',
+                      'scripts/auto_blind.py',
+                      'scripts/codex_selection.py',
+                      'scripts/review_identity.py',
+                      'references/auto-review.md',
+                      'references/visual-mandate.md',
+                      'tests/codex_review.py',
+                      'tests/review_packets.py',
+                      'supervisor/Bridge.cs',
+                      'supervisor/Setup.ps1',
+                      'supervisor/issuer.py',
+                      'supervisor/transport.py',
+                      'supervisor/visual.py',
                       'tools/check.py','scripts/blind.py','references/blind-review.md','assets/photo-bench/gallery.html', DOC_ART):
         if essential not in result:
             raise ValueError(f'Missing required entry {essential}')

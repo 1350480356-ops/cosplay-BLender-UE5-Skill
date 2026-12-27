@@ -1,6 +1,6 @@
 # 十六区实渲与逐件验收
 
-先按[分工与签发](blind-review.md)安排独立审片。制作方只负责实渲、举证和返修，审片 Agent 负责定位偏差和实拍对比。
+先按[自动审片](auto-review.md)自检并核对用户所选模型。制作方只负责实渲、举证和返修，审片 Agent 负责定位偏差和实拍对比。
 
 ## 1. 从主相机拍 16 个区域
 
@@ -21,7 +21,7 @@ python -B -X utf8 scripts/gpu_render.py render ../job/regions --scene ../job/set
 - 制作方保持 placement、geometry、surface、wear 为空，分别由签发的盲审判读计算。每项至少 9.0，用户要求更高时先提高 minimum。数字不能进位过线。
 - 分区行在 `zones`，物件行在 `items`。制作方填写 `wear_detail` 和实际问题列表 `issues`。`note` 留给回件。未解决问题保持在列表里。不得把所有条目批量填成某个合格分数。相同原型可以共享造型判断，逐个核对位置、姿态与接触。不同物件的评分要反映实际质量。
 - 每个物件的 `zones` 至少保留所有候选格子。根据真实阴影、镜面和跨格关系补充编号。`inspection` 选 `camera`、`supplement` 或 `both`，分别表示主相机、附检或两者兼有。没有直接命中、尺寸过小、重要遮挡、景深掩盖、透明材质背后或 `extra_required` 为真时要提供附检。可用局部变焦、临时清晰拍摄、去遮挡复核、侧视图、单件测量或承托记录，说明临时改变了什么。不要把附检照片当作正式机位。
-- 检查合并网格和实例。若同一网格含多个独立物件，在 `parts` 中逐件增补。每项使用独立 `id` 和原物件 `parent`，其余字段与 `items` 相同，提供附检。填写 `inventory_note` 说明范围与遗漏检查，确认后设 `parts_reviewed=true`。没有合并物件也要写明检查依据。填 limits，reviewer 留空。需要附检时补一张独立 PNG。完成后执行 pack detail，按[盲审手续](blind-review.md)导入有效回件再 check。
+- 检查合并网格和实例。若同一网格含多个独立物件，在 `parts` 中逐件增补。每项使用独立 `id` 和原物件 `parent`，其余字段与 `items` 相同，提供附检。填写 `inventory_note` 说明范围与遗漏检查，确认后设 `parts_reviewed=true`。没有合并物件也要写明检查依据。填 limits，reviewer 留空。需要附检时补一张独立 PNG。完成后执行 `auto_blind.py run detail`，核对签发与 `DETAIL_OK`。离线交接按[盲审手续](blind-review.md)导入有效回件再 check。
 - `proof` 是附检索引。将本次图片、测量 JSON 或 CSV 放到检查目录的子目录，使用目录内相对路径和真实 SHA-256。行内的 `proof` 数组填索引键。使用单独的证据，不能用空文件或同一张局部图冒充多种检查。可用 `python -c "import hashlib,sys;print(hashlib.file_digest(open(sys.argv[1],'rb'),'sha256').hexdigest())" ./proof/seat.png` 计算。下例只示意字段，不提供默认分数。
 
 ~~~json

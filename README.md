@@ -12,6 +12,8 @@
 - **出片前**，独立实渲 16 个区域，逐件检查道具、材质与使用痕迹。
 - **交付时**，提供 300 PPI 成片、可编辑工程、约定的分层文件和离线审片页。
 
+**v1.2.2 · 跟随当前 Codex 模型自动审片**　制作、判读和复核各自分开。制作会话只准备真实图证，另外两个独立会话用用户选定的模型审片和复核。签发服务核对回件，低项或缺证会退回返修。[部署和使用指南](references/auto-review.md)
+
 **v1.2.1 · 挂布实测**　窗帘后面的一根细杆，可能穿过布面却碰不到任何顶点。新版在布面与道具相交处增加测点，复核各片挂布的固定点、垂落和压入深度。保留原有调用方式和检查表。见[装配指南](references/22-assembly.md)与[署名和许可](NOTICE.md)。
 
 **v1.2 · 装配复核**　道具安装、机械连接、硬表面、重复构件和帘布多了可量的检查。它们细化现有的几何精雕与逐件验收，不改变 26 项能力分组。按[装配指南](references/22-assembly.md)和[示例清单](templates/assembly.json)设置需要检验的关系。无需另装建模技能包。
@@ -40,7 +42,7 @@
 
 从 v1.1 起，正式渲染和交付须取得隔离审片端的签名。请先读[初次配置](references/blind-review.md#初次配置)。试算、建页和局部试渲仍可直接使用。
 
-1. 下载并解压安装包 `cos-backplate-lab-v1.2.1.zip`，或在仓库首页选择 **Code → Download ZIP**。
+1. 下载并解压安装包 `cos-backplate-lab-v1.2.2.zip`，或在仓库首页选择 **Code → Download ZIP**。
 2. 找到包含 [SKILL.md](SKILL.md)、`scripts`、`assets` 和 `references` 的这一层目录。若目录名带有 `-main` 或版本号，改为 `cos-backplate-lab`。
 3. 将整个目录放在以下一个位置。更新时先备份旧目录，避免把两个版本相互覆盖。
 
@@ -52,6 +54,20 @@
 未设置 `CODEX_HOME` 时，Windows 用户可使用 `%USERPROFILE%\.codex\skills\cos-backplate-lab`，macOS 和 Linux 用户可使用 `~/.codex/skills/cos-backplate-lab`。
 
 回到项目，在 Codex 中输入 `$` 并选择 `cos-backplate-lab`。如果没有显示，先检查 `SKILL.md` 外面是否多套了一层同名文件夹，再重新打开 Codex。
+
+### 启用自动审片
+
+自动审片使用 **Windows x64、官方 Codex 桌面程序、已登录的 ChatGPT 和独立签发服务**。包内提供客户端、监督端源码和一次性配置工具。新电脑由监督管理员按[安装指南](references/auto-review.md)部署，已有兼容服务的电脑直接自检。安装 Skill 本身不会修改系统服务或触发模型请求。
+
+在 Codex 中打开解压后的技能目录，让它运行以下自检。返回 `ISSUER_READY` 和 `selected_by=thread` 后即可按正常方式发起场景制作。
+
+~~~powershell
+python -B -X utf8 scripts/auto_blind.py doctor
+~~~
+
+> 请使用 $cos-backplate-lab 按参考图搭建无人布景。只用这个包里的脚本。允许用当前 Codex 模型审查本次匿名渲染图证。每轮退回先修复再送审，保留审片页和回执。
+
+自动送审会使用该账户的 Codex 额度。会话没有可核实的模型、服务未就绪或用户禁止外发时保持待核验。跨平台或纯离线制作可以沿用[匿名包交接与签发](references/blind-review.md)。
 
 ## 先试一下
 
@@ -101,7 +117,7 @@ python3 -m venv ../cos-image-env
 ../cos-image-env/bin/python -B -X utf8 tools/check.py --full
 ~~~
 
-可用 `python -B -X utf8 tools/check.py` 运行 10 组基础检查。完整自检覆盖 12 组测试。独立签名用例需要系统 OpenSSH，使用临时测试密钥，不读取个人密钥，不会登记正式审片人。显卡回退测试使用模拟记录，本机能否开启硬件光追须用真实试渲确认。
+可用 `python -B -X utf8 tools/check.py` 运行 11 组基础检查。完整自检覆盖 14 组测试。独立签名用例需要系统 OpenSSH，使用临时测试密钥，不读取个人密钥，不会登记正式审片人。显卡回退测试使用模拟记录，本机能否开启硬件光追须用真实试渲确认。
 
 </details>
 
@@ -174,13 +190,13 @@ $cos-backplate-lab 保留原工程，在新版本中锁定当前机位和画幅�
 - **对照真实摄影。** 安装包的 [观景册](assets/photo-bench/gallery.html) 内有 12 张单幅照片和 16 张实拍全景取景。下载后离线打开。按光照、材质和空间各选一张不同的适用样张，指出画面位置、可比条件和差异。[摄影样张索引](assets/photo-bench/index.json)含来源、用途、拍摄者与校验值。
 - **每一笔扣分都可追溯。** 微小偏差扣 0.2，局部偏差扣 0.6，明显破绽扣 1.2，关键错误扣 3 分。单一图证上限 9.5，有独立旁证和复核理由才可能达到 10。单项不得低于 9.0 或用户更高要求，未解决问题必须退回。例，材质项 8.9，其余七项均为 9.5，加权 9.38 仍需返修。
 
-**首次使用需分离制作与签发权限。** 正式验收需要独立审片会话、系统 OpenSSH 和监督方控制的签名密钥。只在验收主机登记公钥，私钥由隔离的签发方保管。未配置时可试渲局部、准备图证、盲审和返修，正式出片与交付会等待签发。所有图片默认留在本地，没有附带云端审片服务。
+**每批各有独立的判读与复核。** 授权后，`run detail` 检查十六区和物件，`run frame` 逐张检查整幅，`run zoom` 复核原寸裁片。任一环节发生模型改派、证据缺失或验签失败，都暂停放行。已签回执可本地复用，修改场景才按新图证重审。签发密钥由隔离的签发方保管。不能让制作方自评或代签。
 
-[一次性配置与命令](references/blind-review.md) · [独立审片任务说明](references/reviewer-brief.md) · [规则实现](scripts/blind_rules.py)
+[自动审片与签发](references/auto-review.md) · [离线交接及扣分](references/blind-review.md) · [独立审片任务说明](references/reviewer-brief.md) · [规则实现](scripts/blind_rules.py)
 
 ~~~sh
 python -B -X utf8 scripts/blind.py bank 雨夜
-python -B -X utf8 scripts/blind.py doctor
+python -B -X utf8 scripts/auto_blind.py doctor
 ~~~
 
 摄影样张取自 [Poly Haven 摄影资产](https://polyhaven.com/hdris)，遵循其 [CC0 素材许可](https://polyhaven.com/license)。该素材许可仅说明摄影样张的来源和使用条件。
@@ -232,13 +248,21 @@ python -B -X utf8 scripts/print_density.py check ../shot/final_300ppi.png ../sho
 
 ## 常见问题
 
+**只用下载的 ZIP，为什么还要配置签发服务？**
+
+自动调用脚本已在本包的 `scripts/auto_blind.py` 中。签发身份与私钥保存在用户自己部署的系统服务中，能防止普通制作流程用自填分数代替独立审片。无需安装另一个同名 Skill。没有服务时可继续局部制作和离线交接。
+
+**缺件时是否自动调用 Tripo？**
+
+先查本地资产和可用线上来源。仍缺可用模型就直接在 Blender 补建。Tripo 按用户选择使用。
+
 **为什么刚生成的审片页提示缺图？**
 
 `init` 只建立项目清单和阶段页。填写实际文件后依次执行 `zoom`、`build`、`check`。未完成的阶段可以查看进度，不能算通过验收。
 
 **为什么没有直接开始整图渲染？**
 
-正式任务需要同机位的 16 区实渲记录和独立签发的逐件评分。先运行 `python -B scripts/blind.py doctor` 核对签发端。改动过工程或原图后，按提示重新检查受影响的证据。
+正式任务需要同机位的 16 区实渲记录和独立签发的逐件评分。先运行 `python -B scripts/auto_blind.py doctor` 核对签发端。改动过工程或原图后，按提示重新检查受影响的证据。
 
 **可以只出 Blender 背景吗？**
 

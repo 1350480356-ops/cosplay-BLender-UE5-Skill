@@ -25,7 +25,7 @@ python -B -X utf8 scripts/review_page.py zoom ../project/审片清单.json
 ~~~
 
 3. 读出片目录中的真实文件，用 1 : 1 检查每个区域。沿边界来回切换，核对与相邻格的连续性。按内容分别检查接触、比例、雕饰、破损原因、材质尺度、倒影、高光、噪声、透光和景深。空天、暗角或被遮住的部位同样要检查。在细节没有改变时写清保留理由。
-4. 制作方在精修复核.json 填 limits、每行的 action 与 issues。使用 [pack zoom](blind-review.md) 匿名送审。final、clean 及选用的 ue 分别复核，由签名回件提供观察和扣分。不得自行填写 reviewer、note 和 score，不得改 source、id 或 rect。每格和各版本须达到所有适用门槛中的最高值。
+4. 制作方在精修复核.json 填 limits、每行的 action 与 issues。使用[自动送审](auto-review.md)的 `run zoom`。离线交接可选 [pack zoom](blind-review.md)。final、clean 及选用的 ue 分别复核，由签名回件提供观察和扣分。不得自行填写 reviewer、note 和 score，不得改 source、id 或 rect。每格和各版本须达到所有适用门槛中的最高值。
 5. 任一区有缺项、未解决问题、低于门槛或原图不匹配，都要返回相应环节。涉及几何、材质、布光或相机变化，先定点试拍，再对新工程重做出片前 16 次实渲和审查，正式重拍后重新放大核对。只修改显影也要重审受影响成片。公开工具不会自动刷分，不会用新光晕掩盖建模问题。禁止直接改动裁片充当正式修订。
 6. 完成 build 和 check，再从最终目录离线打开 HTML。实测 16 个位置、原图、全部可用版本、拖动对比、放大、上下格、项目证据与返回操作。
 

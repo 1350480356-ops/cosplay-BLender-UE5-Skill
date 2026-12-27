@@ -1,4 +1,6 @@
-# 独立盲审与扣分　v1.1
+# 独立盲审与扣分
+
+**默认入口**　已部署 Windows 独立服务时，使用[本包的自动审片](auto-review.md)完成同模型判读、复核和签收。以下手工登记与传递部分供离线交接或已有外部监督流程使用。已有独立端不重复建钥。两种方式共用本页的证据、验签与扣分规则。
 
 适用于新建、续作、精修、净底、UE5 复拍和交付。旧工程与历史分数保留，旧自评只作返修线索。成片必须使用本版流程重新取得有效证据。
 
@@ -10,7 +12,7 @@
 
 **签发方**独立管理审片工作区和凭据，核对分配的 Agent、会话及实际回件。只签收从审片端直接获取的观察，包括退回意见。切勿为制作方递交的答案代签。不同阶段分开登记，保留每次批次和退回记录。审片人收到下一版时不附前一轮评分。复审损坏或看不清的证据时不得推定合格。
 
-签名能核对来源和内容。负责分离身份、访问权限和对话上下文的是监督方或宿主。若同一操作者控制制作、审片私钥和验收程序，普通本地脚本无法证明独立性。正式检查须在监督方控制的干净安装上复验。不要把发布包中的单元测试、别名不同的同一会话、名称相同的回件、浏览器截图或模型自报当作证明。此工具不自动调用付费服务，不自行上传任何图片。给外部服务发图需获得对应授权。匿名化可去除路径和 PNG 附带文字，画面中的水印、二维码、刻字、可识别地点和人物仍须人工排查。
+签名能核对来源和内容。负责分离身份、访问权限和对话上下文的是监督方或宿主。若同一操作者控制制作、审片私钥和验收程序，普通本地脚本无法证明独立性。正式检查须在监督方控制的干净安装上复验。不要把发布包中的单元测试、别名不同的同一会话、名称相同的回件、浏览器截图或模型自报当作证明。`blind.py` 的本地打包与验签不调用模型。`auto_blind.py run` 会将获准的匿名图证交给已登录的 Codex，消耗该账户额度。给外部服务发图需获得对应授权。匿名化可去除路径和 PNG 附带文字，画面中的水印、二维码、刻字、可识别地点和人物仍须人工排查。
 
 ## 初次配置
 
@@ -19,7 +21,7 @@
 
 ~~~sh
 ssh-keygen -t ed25519 -f cos-review-signing -C cos-review
-python -B -X utf8 scripts/blind.py policy-template --builder studio-build --reviewer visual-01 --public-key cos-review-signing.pub --out reviewers.json
+python -B -X utf8 scripts/blind.py policy-template --builder maker-demo --reviewer judge-demo --public-key cos-review-signing.pub --out reviewers.json
 ~~~
 
 监督方核对公钥指纹后，才将 reviewers.json 放入受保护的系统目录。Windows 采用系统“Program Files”下 COSBackplateLab 目录，macOS 和 Linux 使用 /etc/cos-backplate-lab。仅管理员可修改，制作账号只读。验收端和运行出片任务的主机均需安装相同配置。多名建模者加入 builders，reviewers 以独立审片代号映射各自专用的公钥，不能共用代号或公钥。minimum 初值 9，可由监督方提高。程序不读取项目内的信任表、临时环境变量或回件自带公钥。未配置时仍可盲审和返修，正式出片或交付停在 BLIND_PENDING。
@@ -41,11 +43,11 @@ python -B -X utf8 scripts/blind.py bank 雪地
 - 如需核实超过 9.5 的单项，可在对应表加 witnesses 字典。每项包含 file、sha256 和 subjects 数组，路径相对于本表，使用另一次拍摄且可证明同一现象的 PNG。局部关联 A1–D4 或 O000001 等匿名物件号，物件顺序先 items 再 parts。全图关联 camera、materials 等维度，原寸复核关联 final-A1、clean-D4、ue-B2 等。禁止将同张图的裁片、换文件名、重编码或其他无关画面作为独立证据。程序能排除相同文件与相同编码的重复画面，语义由审片方核查。
 
 ~~~sh
-python -B -X utf8 scripts/blind.py pack detail ../job/tiles/review.json ../inbox/detail --builder studio-build
-python -B -X utf8 scripts/blind.py pack frame ../job/check/beauty/review.json ../inbox/beauty --root ../job --role final --builder studio-build
-python -B -X utf8 scripts/blind.py pack frame ../job/check/clean/review.json ../inbox/clean --root ../job --role clean --builder studio-build
-python -B -X utf8 scripts/blind.py pack frame ../job/check/ue/review.json ../inbox/ue --root ../job --role ue --builder studio-build
-python -B -X utf8 scripts/blind.py pack zoom ../job/04_审片/全图16区/本次指纹/精修复核.json ../inbox/zoom --builder studio-build
+python -B -X utf8 scripts/blind.py pack detail ../job/tiles/review.json ../inbox/detail --builder maker-demo
+python -B -X utf8 scripts/blind.py pack frame ../job/check/beauty/review.json ../inbox/beauty --root ../job --role final --builder maker-demo
+python -B -X utf8 scripts/blind.py pack frame ../job/check/clean/review.json ../inbox/clean --root ../job --role clean --builder maker-demo
+python -B -X utf8 scripts/blind.py pack frame ../job/check/ue/review.json ../inbox/ue --root ../job --role ue --builder maker-demo
+python -B -X utf8 scripts/blind.py pack zoom ../job/04_审片/全图16区/本次指纹/精修复核.json ../inbox/zoom --builder maker-demo
 ~~~
 
 上述是各阶段对应的命令，顺序按实际项目推进。只有局部回件验收后才可正式渲染，然后再送整幅与原寸复核。未选 UE5 时略过 ue，按原约定排除的净底也无需制作。输出目录必须全新。pack 在本机原表添加 blind_ticket，送审仅传出生成的匿名目录。匿名图按 PNG 图像块复用像素，去除 EXIF、文字和用户路径。不会自动修改 .blend、关卡、源图或旧版记录。
@@ -54,7 +56,7 @@ python -B -X utf8 scripts/blind.py pack zoom ../job/04_审片/全图16区/本次
 
 给新会话一条简短任务即可。
 
-> 你是独立视觉审片 Agent。仅打开分配给你的匿名包，按 START.md 操作。审片代号 visual-01，本次会话号由调度端提供。使用不同实拍对照光照、材质和空间层次。把 observations.json 的完整回件写到指定空目录，不改原包，不给数值分，无法确认的内容列为未解决。
+> 你是独立视觉审片 Agent。仅打开分配给你的匿名包，按 START.md 操作。审片代号 judge-demo，本次会话号由调度端提供。使用不同实拍对照光照、材质和空间层次。把 observations.json 的完整回件写到指定空目录，不改原包，不给数值分，无法确认的内容列为未解决。
 
 数量多时由独立审片负责人执行 split，保持原顺序，每批只处理分配到的匿名行。主审在 lead.json 填写全局三项对照、会话和局限。各文件仍保留原 case。完成后使用 merge 合并。漏行、错序、串批或重复条目会被拒。小项目可直接填写单一 answer.json。
 

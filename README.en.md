@@ -6,6 +6,14 @@
 
 The workflow covers camera matching, scene assembly, material wear, Cycles lighting, optional UE5 retakes, and an offline review page. Most of the field guides and the review interface are in Simplified Chinese.
 
+## Automatic review in v1.2.2
+
+The ZIP includes the Codex client, Windows supervisor source, and [setup guide](references/auto-review.md). No other installation of this skill is needed. On x64 Windows, use the official Codex desktop app, a signed-in ChatGPT account, the system OpenSSH client, PowerShell 7.2+ and the .NET Framework x64 compiler. From the extracted skill directory a supervisor can run `pwsh -NoProfile -File ./supervisor/Setup.ps1 -Prepare` to build and check the isolated runtime. It downloads two pinned Python dependencies unless provided locally. After reviewing the source, a supervising administrator uses `-Install` once to create a restricted, on-demand signing service. Use `-Upgrade` only for a compatible existing installation. The ZIP contains no accounts, private keys or trust store.
+
+Inside the intended Codex conversation, run `python -B -X utf8 scripts/auto_blind.py doctor`. Look for `ISSUER_READY`, `selected_by=thread` and the current model. The client requests model metadata without loading prior turns. A standalone terminal needs an explicit `--model`. For each authorized batch two isolated Codex sessions use the selected model to review and verify anonymous images. The service checks their distinct identities and model reports. A reroute, missing signature or unsupported model blocks approval.
+
+Only authorized evidence may be sent. Running a review uses Codex quota. Inspect visible content for identifying details. The process covers `run detail`, `run frame` for each requested output and `run zoom`. Retain the original sheet and receipts on retries. A signed rejection remains a rejection. Use the [offline handoff](references/blind-review.md) on other systems or when network use is prohibited. Reuse available assets first, then build missing pieces in Blender. Tripo is optional.
+
 ## Curtain and tablecloth checks in v1.2.1
 
 The new cloth module measures individual support groups, vertical drop and sampled penetration. It probes separate cuts where a thin or forked fitting crosses a face. Blender still runs the physics simulation. Existing `build.hang(...)` calls and `.blend.fit.json` plans remain valid. Run the measured check again for new depth readings. One frame cannot certify an entire simulation.
@@ -28,7 +36,7 @@ Use a fresh, isolated visual agent who did not build the scene. Give that agent 
 
 Before formal rendering, every region, item and part needs a valid signed review. Each output needs a separate full-frame review, followed by review of its native 4 × 4 crops. Penalties are 0.2, 0.6, 1.2 and 3.0 points by severity. A single view caps a criterion at 9.5. A genuinely separate corroborating view and a reason can raise the ceiling to 10. Every required criterion and weighted total must meet 9.0 or the higher agreed threshold.
 
-**Prerequisite for approval** — System OpenSSH with SSHSIG support and a trusted review supervisor on a separate account or device. The supervisor registers a dedicated public verification key on the checking host. Never share the private key with either agent. Without an authorized signer, evidence capture and review remain available while formal production and final approval stay pending. Run `python -B scripts/blind.py doctor` to check readiness. Read the [setup and handoff guide](references/blind-review.md) before starting. No automatic upload or hosted reviewer is included.
+**Prerequisite for approval** — System OpenSSH with SSHSIG support and a trusted review supervisor on a separate account or device. The supervisor registers a dedicated public verification key on the checking host. Never share the private key with either agent. Without an authorized signer, evidence capture and review remain available while formal production and final approval stay pending. Run `python -B scripts/blind.py doctor` to check readiness. Read the [setup and handoff guide](references/blind-review.md) before starting. The manual route stays offline. The optional automatic route sends approved evidence through Codex.
 
 ## Setup
 
@@ -60,7 +68,7 @@ $img = "../cos-image-env/Scripts/python.exe"
 & $img -B -X utf8 tools/check.py --full
 ~~~
 
-On macOS or Linux, use `python3 -m venv ../cos-image-env` and call `../cos-image-env/bin/python` for the three commands that follow. The full suite runs twelve groups of tests. The image stack has been checked on Windows.
+On macOS or Linux, use `python3 -m venv ../cos-image-env` and call `../cos-image-env/bin/python` for the three commands that follow. The full suite runs fourteen groups of tests. The image stack has been checked on Windows.
 
 ## Example
 
