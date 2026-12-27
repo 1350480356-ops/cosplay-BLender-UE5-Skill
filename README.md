@@ -1,5 +1,7 @@
 # COS Backplate Lab
 
+**[下载 v1.2.3 安装包](https://github.com/1350480356-ops/cosplay-BLender-UE5-Skill/releases/download/v1.2.3/cos-backplate-lab-v1.2.3.zip)**　·　[完整源码包](https://github.com/1350480356-ops/cosplay-BLender-UE5-Skill/releases/download/v1.2.3/cos-backplate-lab-v1.2.3-github.zip)　·　[校验清单](https://github.com/1350480356-ops/cosplay-BLender-UE5-Skill/releases/download/v1.2.3/SHA256SUMS.txt)　·　[发行说明](https://github.com/1350480356-ops/cosplay-BLender-UE5-Skill/releases/tag/v1.2.3)
+
 [English](README.en.md) · [安装](#安装) · [提示词](#三种用法) · [交付](#交付清单) · [手册](references/08-tools.md) · [更新](CHANGELOG.md)
 
 **一图造境** 是为真人 COS 摄影制作三维空景的 Codex Skill。用参考图、文字描述或已有的 `.blend` 开始，交付能继续编辑的场景和合成素材。

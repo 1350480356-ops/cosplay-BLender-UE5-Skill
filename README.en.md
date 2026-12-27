@@ -1,5 +1,7 @@
 # COS Backplate Lab
 
+**[Download v1.2.3](https://github.com/1350480356-ops/cosplay-BLender-UE5-Skill/releases/download/v1.2.3/cos-backplate-lab-v1.2.3.zip)** · [Source package](https://github.com/1350480356-ops/cosplay-BLender-UE5-Skill/releases/download/v1.2.3/cos-backplate-lab-v1.2.3-github.zip) · [SHA-256 checksums](https://github.com/1350480356-ops/cosplay-BLender-UE5-Skill/releases/download/v1.2.3/SHA256SUMS.txt) · [Release notes](https://github.com/1350480356-ops/cosplay-BLender-UE5-Skill/releases/tag/v1.2.3)
+
 [简体中文](README.md) · [Setup](#setup) · [Example](#example) · [Print output](#print-output) · [Changes](CHANGELOG.md)
 
 **Build an editable 3D environment for a real cosplay photograph.** Give Codex a reference image, a written brief, or an existing Blender project. Leave the model out of the render, reserve space for the pose, and separate the foreground elements that should overlap the costume.
