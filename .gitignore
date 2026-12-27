@@ -96,18 +96,3 @@ Thumbs.db
 **/*.sig
 **/*.pub
 **/cos-review-signing*
-
-# Project-local provenance, Studio operations and editable assets
-*.sources.json
-*.tripo.json
-*.readback.json
-*.tripo-asset.json
-*.tripo-jobs.json
-*.tripo-jobs.json.lock
-.tripo-*.json
-.intake-*/
-*.glb
-*.gltf
-*.safetensors
-**/approval.txt
-**/tripo-workstation.json

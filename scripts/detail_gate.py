@@ -6,7 +6,6 @@ from pathlib import Path, PureWindowsPath
 import argparse,hashlib,json,math,re,sys,struct
 sys.path.insert(0,str(Path(__file__).resolve().parent))
 import verify_dual
-import tripo_sources
 import blind
 
 GRID=tuple(r+str(c) for r in 'ABCD' for c in range(1,5))
@@ -121,7 +120,6 @@ def read_capture(folder,scene=None,frame=None,archive=False):
     if not archive or 'object_count' in capture:
         require(len(codes)==capture.get('object_count'),'Inventory count changed')
     verify_assembly(subjects,scene,archive)
-    tripo_sources.verify_capture(subjects,scene,archive)
     return capture,subjects
 
 def prepare(folder):

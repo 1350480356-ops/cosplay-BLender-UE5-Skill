@@ -12,9 +12,7 @@
 - **出片前**，独立实渲 16 个区域，逐件检查道具、材质与使用痕迹。
 - **交付时**，提供 300 PPI 成片、可编辑工程、约定的分层文件和离线审片页。
 
-**v1.3.0 · 缺件优先用 Tripo**　找到合用的旧道具就直接复用。实在缺件，先让 Tripo 出母形，再回到 Blender 校准实物大小、修接缝、补材质与使用痕迹。新项目在 16 格实渲前逐件核对来源，审片页增加分类统计。[操作示例](#用-tripo-补齐道具) · [Studio 费用和任务恢复](references/23-studio.md)
-
-**v1.2.1 · 挂布实测**　窗帘后面的一根细杆，可能穿过布面却碰不到任何顶点。该版本在布面与道具相交处增加测点，复核各片挂布的固定点、垂落和压入深度。保留原有调用方式和检查表。见[装配指南](references/22-assembly.md)与[署名和许可](NOTICE.md)。
+**v1.2.1 · 挂布实测**　窗帘后面的一根细杆，可能穿过布面却碰不到任何顶点。新版在布面与道具相交处增加测点，复核各片挂布的固定点、垂落和压入深度。保留原有调用方式和检查表。见[装配指南](references/22-assembly.md)与[署名和许可](NOTICE.md)。
 
 **v1.2 · 装配复核**　道具安装、机械连接、硬表面、重复构件和帘布多了可量的检查。它们细化现有的几何精雕与逐件验收，不改变 26 项能力分组。按[装配指南](references/22-assembly.md)和[示例清单](templates/assembly.json)设置需要检验的关系。无需另装建模技能包。
 
@@ -31,7 +29,7 @@
 
 | 环节 | 能力 | 从这里开始 |
 |---|---|---|
-| 01–07 场景搭建 | 图文建模、旧工程精修、摄影机匹配、本地资产检索、PBRMAX 素材选用、[Tripo 优先补缺](references/23-tripo.md)、几何精雕 | [相机](references/01-camera.md) · [资产](references/02-assets.md) · [形体](references/03-shape.md) |
+| 01–07 场景搭建 | 图文建模、旧工程精修、摄影机匹配、本地资产检索、PBRMAX 素材选用、Tripo 或混元 3D 辅助建模、几何精雕 | [相机](references/01-camera.md) · [资产](references/02-assets.md) · [形体](references/03-shape.md) |
 | 08–14 写实渲染 | PBR 材质、自然做旧、物理接触、摄影布光与体积雾、镜头与景深、显卡识别、硬件光追与回退 | [材质](references/04-surfaces.md) · [摄影](references/10-photography.md) · [显卡](references/17-gpu.md) |
 | 15–20 渲染与精修 | Cycles 渲染、可选 UE5 同机位复拍、16 区独立实渲、逐件检查、四项 9 分验收、成片 16 格放大复查 | [复拍](references/11-field-validation.md) · [实渲](references/19-regions.md) · [放大](references/20-final-zoom.md) |
 | 21–26 合成与交付 | 站位与遮挡、棚灯换算、PSD 与 EXR 分层、离线交互审片、版本对比、完整性检查 | [站位](references/12-ground-check.md) · [分层](references/05-render.md) · [交付](references/16-delivery.md) |
@@ -42,7 +40,7 @@
 
 从 v1.1 起，正式渲染和交付须取得隔离审片端的签名。请先读[初次配置](references/blind-review.md#初次配置)。试算、建页和局部试渲仍可直接使用。
 
-1. 下载并解压安装包 `cos-backplate-lab-v1.3.0.zip`，或在仓库首页选择 **Code → Download ZIP**。
+1. 下载并解压安装包 `cos-backplate-lab-v1.2.1.zip`，或在仓库首页选择 **Code → Download ZIP**。
 2. 找到包含 [SKILL.md](SKILL.md)、`scripts`、`assets` 和 `references` 的这一层目录。若目录名带有 `-main` 或版本号，改为 `cos-backplate-lab`。
 3. 将整个目录放在以下一个位置。更新时先备份旧目录，避免把两个版本相互覆盖。
 
@@ -77,7 +75,7 @@ python -B -X utf8 scripts/review_page.py init ../station-v01 --name "雨夜站�
 | UE5 同机位复拍 | 可选，推荐 UE 5.8。需准备实际关卡、摄影机、Level Sequence 和保存好的 Movie Render Queue 任务。 |
 | 精雕与材质 | 先查当前工程和本地资产库。可用的优质资产越丰富越好，建议按建筑、道具、植被、材质和环境光分类。缺件时可检索 [PBRMAX](https://www.pbrmax.cn/discover?lan=zh-CN)。 |
 
-缺少独立道具时优先用 Tripo。已有资产可以直接复用，手工替代或改用混元 3D 需有明确例外依据。技能包不附带建模软件、模型权重、商业贴图或云端额度。使用个人照片和付费服务前，请先确认授权范围和费用。
+使用 Tripo 或混元 3D 制作复杂初形时，需要自己的服务或本地环境以及相应授权。技能包不附带建模软件、模型权重、商业贴图或云端额度。使用个人照片和付费服务前，请先确认授权范围和费用。
 
 <details>
 <summary><strong>安装图像依赖并运行全部自检</strong></summary>
@@ -103,7 +101,7 @@ python3 -m venv ../cos-image-env
 ../cos-image-env/bin/python -B -X utf8 tools/check.py --full
 ~~~
 
-可用 `python -B -X utf8 tools/check.py` 运行 11 组基础检查。完整自检覆盖 13 组测试。独立签名用例需要系统 OpenSSH，使用临时测试密钥，不读取个人密钥，不会登记正式审片人。显卡回退测试使用模拟记录，本机能否开启硬件光追须用真实试渲确认。
+可用 `python -B -X utf8 tools/check.py` 运行 10 组基础检查。完整自检覆盖 12 组测试。独立签名用例需要系统 OpenSSH，使用临时测试密钥，不读取个人密钥，不会登记正式审片人。显卡回退测试使用模拟记录，本机能否开启硬件光追须用真实试渲确认。
 
 </details>
 
@@ -116,29 +114,6 @@ blender -b --factory-startup --disable-autoexec --python-exit-code 7 --python te
 ~~~
 
 看到 `CLOTH_FIT_OK` 表示测试挂布完成。检查实际镜头时须按[装配指南](references/22-assembly.md)填写该工程的测点和容差。历史记录可以继续查看，新测量值需重跑检查才能生成。
-
-## 用 Tripo 补齐道具
-
-> 用 $cos-backplate-lab 给雨夜车站加一盏老式挂灯。先查工程和我的素材库。缺件时用本地 TripoSG，再回 Blender 做旧。不要上传参考图，也不要消耗积分。保留原始 GLB，并把新母件存进备用库。
-
-- **先找能用的版本。** 告诉 Agent 工程、主库和备用库的位置，或把[目录配置示例](templates/tripo-paths.example.json)复制到项目之外的私人目录。搜索会检查文件名、已有索引与 Tripo 归档标签。用到的旧资产无需重复付费生成。
-- **再决定怎么补。** [本地 TripoSG](references/23-tripo.md)需要单独安装的模型环境和图像权重，适合先得到无贴图几何。文字、多视图或带贴图的云端候选可接[官方 Studio MCP](https://github.com/Tripo-Developer/Tripo-Studio-MCP)。首次连接要由账号持有人完成 OAuth。先核实上传许可、可见性和项目积分上限。生成和导出分别记账。连接、生成、下载由宿主执行，安装 Skill 本身不会联网提交任务。
-- **回到 Blender。** 量出高度、校准底部中心、打包贴图并重开文件核对。把母件追加到工作副本，拆开灯罩、灯芯和挂环，补连接、透光、局部氧化和使用磨损。尺寸明确的技术结构和模拟仍在 Blender 做。
-- **升级旧工程。** 旧审片页可继续查看。新一轮 `tiles` 或 `still` 先在工程旁生成 `set.sources.json`。按真实情况填写来源、用权、母件与修复记录。程序会再次核对物件覆盖及原件哈希。来源记录在项目本地，审片页仅汇总数量。技术核验不计画质分。
-
-~~~sh
-python -B -X utf8 scripts/tripo_flow.py find 宫灯 lantern --project ../shot --primary ../library --backup ../reserve --verify
-python -B -X utf8 scripts/tripo_flow.py receive ../shot/prop.glb ../shot/master.blend --asset lamp --height-m 0.42 --tags 宫灯 lantern
-~~~
-
-第二条用于手边已有 GLB 的情况，尺寸为示例。完成试摆、精修并保存独立 `set.blend` 后，用 `draft` 建表。依[字段说明](references/23-tripo.md)核实每一行，再执行 `check`。脚本默认保留旧文件。
-
-~~~sh
-python -B -X utf8 scripts/tripo_flow.py draft ../shot/set.blend
-python -B -X utf8 scripts/tripo_flow.py check ../shot/set.blend
-~~~
-
-本地操作账本只负责在本流程中预留额度和阻止同一操作重复提交。它不能限制其他软件的消费，最终扣费以平台账单为准。不要把私人来源表、账本或带签名的下载链接传入公开仓库。
 
 ## 三种用法
 

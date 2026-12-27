@@ -1,4 +1,4 @@
 interface:
   display_name: "一图造境 · COS Backplate Lab"
-  short_description: "查库复用，缺件优先 Tripo，回到 Blender 精修并交付 16 格盲审和 300 PPI 成片"
-  default_prompt: "用 $cos-backplate-lab 搭建可接景的无人空景。先查库，缺件优先用 Tripo，遵守外发与预算范围，回到 Blender 精修做旧。通过逐件和 16 格独立盲审后交付 300 PPI 成片、分层文件和审片页。"
+  short_description: "为 COS 摄影搭建三维空景，独立盲审对照实拍，交付 300 PPI 分层与审片页"
+  default_prompt: "请用 $cos-backplate-lab 根据参考图搭建无人空景，预留人物站位，安排独立 Agent 参考实拍盲审，验收通过后交付 300 PPI 成片、分层 PSD 和 16 格审片页。"

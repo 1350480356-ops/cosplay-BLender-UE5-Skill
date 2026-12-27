@@ -561,7 +561,6 @@ class Page:
             need(alt.get('detail_check')==verified and alt['selected']['frame']==verified['camera']['frame'],
                  '净底与主图必须共用已验收的镜头和工程')
         return dict(url=self.url(page),review=self.url(proof),count=verified['objects'],
-                    sources=detail_gate.tripo_sources.summary(self.doc('subjects.json',folder).get('sources')),
                     low=verified['minimum_passed'],limit=verified['threshold'],blind=verified['blind'])
 
     def cycles_report(self, role):

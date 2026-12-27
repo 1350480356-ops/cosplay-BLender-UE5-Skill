@@ -1,7 +1,5 @@
 # 工具手册
 
-查库、归档、GLB 回读、来源草稿与核验用 [tripo_flow.py](../scripts/tripo_flow.py)。本地单物图可用 [triposg_local.py](../scripts/triposg_local.py)。Studio 的生成与导出先用 [tripo_jobs.py](../scripts/tripo_jobs.py) 记录预算，实际调用由已授权的宿主完成。见[完整工作流](23-tripo.md)。
-
 [装配、硬表面、节点排布与软装](22-assembly.md)　先在副本登记要测量的结构。程序读取当帧的实际几何，检查失败先返修。
 
 开工先读[独立盲审与签发](blind-review.md)。每个阶段先匿名送审、验签入表，再运行下列出片与验证命令。

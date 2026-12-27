@@ -6,23 +6,6 @@
 
 The workflow covers camera matching, scene assembly, material wear, Cycles lighting, optional UE5 retakes, and an offline review page. Most of the field guides and the review interface are in Simplified Chinese.
 
-## Tripo-first prop creation in v1.3.0
-
-Start with the scene, the owner's primary and backup libraries and previously exported models. Check approved asset providers for remaining gaps. For a missing standalone prop, use local TripoSG for an offline mesh or an authorized Tripo Studio session for cloud work. Keep measured joints, simulations and final detailing in Blender. Substituting another generator or hand-building a missing prop requires a recorded exception.
-
-- [Local workflow and intake](references/23-tripo.md) covers the optional [TripoSG](https://github.com/VAST-AI-Research/TripoSG) installation, externally supplied weights, searchable archives and embedded GLB imports. The local adapter uses a compatible CUDA environment.
-- [Studio operations](references/23-studio.md) use the [official MCP connection](https://github.com/Tripo-Developer/Tripo-Studio-MCP) in the host. Confirm upload rights, visibility and a project-wide cap. Reserve generation and export separately. Recover the original job on timeout. The local ledger never signs in, submits work or controls spending outside this workflow.
-- New production renders require `set.sources.json` beside `set.blend`. Existing review archives remain readable. Protect the original asset, fix topology and materials on the working copy, then create the draft. Complete the [route fields](templates/tripo-rows.example.json) before running `check`. Only route totals appear in the new review panel. The independent 16-region review is still required.
-
-~~~sh
-python -B -X utf8 scripts/tripo_flow.py find lantern --project ../shot --primary ../library --backup ../reserve --verify
-python -B -X utf8 scripts/tripo_flow.py receive ../shot/prop.glb ../shot/master.blend --asset lamp --height-m 0.42 --tags lantern
-python -B -X utf8 scripts/tripo_flow.py draft ../shot/set.blend
-python -B -X utf8 scripts/tripo_flow.py check ../shot/set.blend
-~~~
-
-Use your measured height and trusted Blender installation. Each command represents a separate stage. Keep input references, private catalogs, approvals, ledgers and account details outside version control.
-
 ## Curtain and tablecloth checks in v1.2.1
 
 The new cloth module measures individual support groups, vertical drop and sampled penetration. It probes separate cuts where a thin or forked fitting crosses a face. Blender still runs the physics simulation. Existing `build.hang(...)` calls and `.blend.fit.json` plans remain valid. Run the measured check again for new depth readings. One frame cannot certify an entire simulation.
@@ -53,7 +36,7 @@ Before formal rendering, every region, item and part needs a valid signed review
 2. Put the complete folder under `.agents/skills/` in one project, or under `$CODEX_HOME/skills/` for your user. The final path should end in `cos-backplate-lab/SKILL.md`. Keep the two HTML templates in `assets/`.
 3. Open the project in Codex and select `$cos-backplate-lab`. If needed, reopen Codex after checking the directory structure.
 
-Use Blender 5.3 for the primary workflow. UE 5.8 is optional and requires a real level, a camera, a Level Sequence and a saved Movie Render Queue job. The package contains no proprietary assets, cloud credits, 3D generators or modeling applications. Start with local assets. If needed, find licensed material through [PBRMAX](https://www.pbrmax.cn/discover?lan=zh-CN) or another provider. Tripo is the first choice for missing props. Existing assets need no account.
+Use Blender 5.3 for the primary workflow. UE 5.8 is optional and requires a real level, a camera, a Level Sequence and a saved Movie Render Queue job. The package contains no proprietary assets, cloud credits, 3D generators or modeling applications. Start with local assets. If needed, find licensed material through [PBRMAX](https://www.pbrmax.cn/discover?lan=zh-CN) or another provider. Tripo and Hunyuan 3D are optional external services.
 
 ### Try the tools offline
 
@@ -77,7 +60,7 @@ $img = "../cos-image-env/Scripts/python.exe"
 & $img -B -X utf8 tools/check.py --full
 ~~~
 
-On macOS or Linux, use `python3 -m venv ../cos-image-env` and call `../cos-image-env/bin/python` for the three commands that follow. The full suite runs thirteen groups of tests. The image stack has been checked on Windows.
+On macOS or Linux, use `python3 -m venv ../cos-image-env` and call `../cos-image-env/bin/python` for the three commands that follow. The full suite runs twelve groups of tests. The image stack has been checked on Windows.
 
 ## Example
 

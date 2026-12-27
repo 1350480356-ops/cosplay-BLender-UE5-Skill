@@ -12,7 +12,6 @@ import time
 
 import detail_gate as gate
 import assembly_scene
-import tripo_sources
 from blender_print import render_png
 
 NON_RENDERABLE={'CAMERA','EMPTY','LIGHT','LIGHT_PROBE','SPEAKER','ARMATURE','LATTICE'}
@@ -111,8 +110,6 @@ def inventory(bpy,src,grid):
             source=source,mesh=getattr(obj.data,'name',''),polygons=count,materials=slots,
             center=[round(float(x),6)for x in world.translation],transform=signature([list(v)for v in world]),
             rect=box,zones=zones,extra_required=bool(extra),instanced=instanced,blockers=flags))
-        if raw.get('cos_master_sha256'):
-            records[-1]['master_sha256']=raw['cos_master_sha256']
     for obj in scene.objects:
         if obj.type in NON_RENDERABLE:continue
         e=obj.evaluated_get(deps)
@@ -142,7 +139,6 @@ def recheck(bpy,payload):
     expected=gate.load(folder/'subjects.json')
     gate.require(camera(bpy.context.scene)==capture['camera'],'Camera or display settings changed')
     current=inventory(bpy,capture['source_sha256'],capture['rows'])
-    current['sources']=tripo_sources.verify(Path(payload['scene']),current['objects'],current['frame'])
     assembly_scene.check_before(bpy,Path(payload['scene']),current)
     gate.require(current==expected,'External dependencies, objects or evaluated transforms changed')
 
@@ -164,7 +160,6 @@ def shoot(bpy,cfg,folder):
     bpy.context.view_layer.update()
     camera_data=camera(scene)
     subjects=inventory(bpy,src,grid)
-    subjects['sources']=tripo_sources.verify(Path(cfg['scene']),subjects['objects'],subjects['frame'])
     assembly_scene.check_before(bpy,Path(cfg['scene']),subjects,folder)
     gate.write(folder/'subjects.json',subjects)
     samples=cfg.get('samples') or min(scene.cycles.samples,160)
@@ -202,7 +197,6 @@ def shoot(bpy,cfg,folder):
     gate.require(camera(scene)==camera_data and dependencies(bpy)==subjects['dependencies'],
                  'Camera or dependencies changed during review')
     gate.verify_assembly(subjects,Path(cfg['scene']),archive=False)
-    tripo_sources.verify_capture(subjects,Path(cfg['scene']))
     manifest=dict(schema='tile-run-1',source_sha256=src,source_name=Path(cfg['scene']).name,kind='grid4',
       camera=camera_data,padding=pad,samples=samples,rows=grid,engine=scene.render.engine,
       inventory_sha256=gate.hashfile(folder/'subjects.json'),object_count=len(subjects['objects']))

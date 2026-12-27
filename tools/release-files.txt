@@ -66,8 +66,6 @@ references/19-regions.md
 references/20-final-zoom.md
 references/21-print.md
 references/22-assembly.md
-references/23-studio.md
-references/23-tripo.md
 references/blind-review.md
 references/reviewer-brief.md
 requirements.txt
@@ -116,11 +114,6 @@ scripts/review.py
 scripts/review_page.py
 scripts/shot_plan.py
 scripts/shot_read.py
-scripts/tripo_blender.py
-scripts/tripo_flow.py
-scripts/tripo_jobs.py
-scripts/tripo_sources.py
-scripts/triposg_local.py
 scripts/verify_dual.py
 templates/assembly.json
 templates/assets.csv
@@ -136,8 +129,6 @@ templates/paired-ue.json
 templates/review.json
 templates/surface-src.json
 templates/surface-target.json
-templates/tripo-paths.example.json
-templates/tripo-rows.example.json
 tests/assembly.py
 tests/assembly_blender.py
 tests/blind_flow.py
@@ -153,7 +144,6 @@ tests/regions.py
 tests/smoke.py
 tests/studio.py
 tests/trial_support.py
-tests/tripo_flow.py
 tools/bundle.py
 tools/check.py
 tools/release-files.txt
