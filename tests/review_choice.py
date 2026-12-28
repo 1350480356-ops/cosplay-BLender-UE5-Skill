@@ -62,5 +62,5 @@ with tempfile.TemporaryDirectory(prefix='choice-')as tmp:
     for value in ('', 'not-a-mode'):
         invoke('init',d/'unknown','--review-mode',value,expected=2 if not value else 1)
         assert not (d/'unknown').exists()
-print('CHOICE_OK two modes, no implicit selection, noninteractive stop, saved choice, review isolation, protection and legacy')
+print('CHOICE_OK quick and strict, no implicit selection, noninteractive stop, saved choice, review isolation, protection and legacy')
 

@@ -201,6 +201,23 @@ def manifest(sheet,base,ticket,output=None):
         ('brief_matched','no_people','all_assets_reviewed','physical_pass','repeatable','native_crop_reviewed','clean_plate','rights_checked')),
         '全图送审前必须完成八项硬性核对')
     frozen=base_data(sheet,stage)
+    # Keep the entire local record in the binding, even when a smaller visual scope is reviewed.
+    balanced='balanced' in sheet
+    if balanced:
+        import review_budget as clock
+        import review_focus as focus
+        clock.validate_stamp(sheet)
+        if stage=='detail':
+            sheet,run,inventory,_=focus.projection(sheet,base)
+        else:
+            if stage=='frame':
+                allowed=set(WEIGHTS)
+            else:
+                allowed={role+'-'+cell for role in FRAME_ROLES if role in sheet['source']['images']
+                         for cell in rg.ids((2,2))}
+            focus.verify_witnesses(sheet,allowed)
+    else:
+        require('review_focus' not in sheet,'严格版不接受中档抽查')
     images,subjects,source_hashes,order={},{},{},[]
     grouping=None
     # Bind private role, builder, version and all non-rating metadata without exporting them.
@@ -238,12 +255,13 @@ def manifest(sheet,base,ticket,output=None):
             witnesses.setdefault(subject,[]).append(code)
     if stage=='detail':
         import detail_gate as gate
-        run,inventory=gate.read_capture(base)
+        if not balanced:
+            run,inventory=gate.read_capture(base)
         layout=rg.captured(run)
         keys=rg.ids(layout)
         if run['schema']=='tile-run-2':
             grouping=rg.layout_info(layout,run['camera']['size'],run['padding'])
-        require(sheet.get('schema')==gate.SCHEMA and sheet['capture_sha256']==file_hash(base/'tiles.json')
+        require(sheet.get('schema')==(clock.DETAIL if balanced else gate.SCHEMA) and sheet['capture_sha256']==file_hash(base/'tiles.json')
                 and sheet['inventory_sha256']==file_hash(base/'subjects.json'),'局部曝光或物件清单已改变')
         require(sheet.get('parts_reviewed') is True and sheet.get('inventory_note','').strip() and sheet.get('limits','').strip(),
                 '先记录覆盖、限制和合并部件')
@@ -332,6 +350,9 @@ def manifest(sheet,base,ticket,output=None):
     if sheet.get('target_image'):
         put('target',under(base,sheet['target_image']))
     require(type(floor) in (float,int) and 9<=floor<=10,'验收门槛无效')
+    if balanced:
+        require(floor==sheet['balanced']['policy']['target'],'中档目标变化，请核对本版清单')
+        require(len(images)<=clock.MAX_IMAGES[stage],'本次证据超过中档图包容量，请核对重复图或另用严格版')
     bind=fingerprint([ticket,frozen,source_hashes])
     packet=dict(schema=PROTOCOL,stage=stage,binding=bind,rules=fingerprint(rules.rulebook()),
                 images=images,subjects=list(subjects.values()))

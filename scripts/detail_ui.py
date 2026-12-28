@@ -56,6 +56,8 @@ def make(root,result,template=None,previous=None,summary=None,mini=None,external
             old['padding']==c['padding'],'Use the same saved camera for comparisons')
     import blind
     signed=result.get('blind',{}).get('verified') is True
+    scope=result.get('coverage')
+    selected={s['id']:s['why'] for s in scope['selected']} if scope else {}
     def notes(record,prefix):
         if not signed:
             record=dict(record, **dict.fromkeys(gate.FIELDS))
@@ -102,16 +104,34 @@ def make(root,result,template=None,previous=None,summary=None,mini=None,external
     for rec in joined:
         meta=by[rec['id']]
         p=notes(rec,'items')
+        if scope:
+            p['technical']=rec['id'] not in selected
+            if p['technical']:
+                p.update(note='技术核查项，未做单件视觉评分。'+str(rec.get('technical_note','')),
+                         s=[None]*4,bad=[],ok=True)
+                if ('items',rec['id']) in unresolved or not signed:
+                    p.update(bad=['技术记录未完成或整包尚未核验'],ok=False)
+            else:
+                p['note']='重点依据 · '+selected[rec['id']]+'。'+p['note']
         p.update(name=meta.get('name')or meta['id'],g=rec.get('group') or meta.get('group')or '其他物件',
           src=meta.get('source')or meta.get('type')or '场景物件',z=rec['zones'],refs=rec['proof'])
         m['items'].append(p)
     for key,row in j.get('proof',{}).items():
         m['proof'][key]=dict(url=url(row['file']),label=row.get('title')or key,
             pic=Path(row['file']).suffix.lower()in('.png','.jpg','.jpeg','.webp'))
+    if scope:
+        m['sample']=scope['sample_count']
+        m['note']='中档 · 全部 '+str(scope['total'])+' 项登记技术核查，'+str(scope['sample_count'])+' 项独立盲审。仅重点项有单件视觉分。'
     if external:external(m)
     if summary:m['history']=summary
     payload=json.dumps(m,ensure_ascii=False,allow_nan=False,separators=(',',':')).replace('<',r'\u003c').replace('>',r'\u003e').replace('&',r'\u0026')
     text=template.read_text('utf-8')
+    if scope:
+        text=text.replace('data-review-mode="strict">新版严格审片 · 独立判读与复核签发','data-review-mode="balanced">中档均衡 · 全量技术核查与重点独立盲审')
+        text=text.replace('物件与部件通过','重点视觉通过').replace("m.items.length.toLocaleString()","m.sample.toLocaleString()")
+        text=text.replace("it.ok?n(low(it)):'待修'","it.technical?(it.ok?'技术核查':'待核查'):it.ok?n(low(it)):'待修'")
+        text=text.replace("const box=$(id);box.replaceChildren();","const box=$(id);box.replaceChildren();if(row.technical){box.textContent='技术核查，不计单件视觉分';return;}")
+        text=text.replace('出片前 · 逐区与逐件','出片前 · 四格与重点件')
     gate.require(text.count('@@DATA@@')==1 and text.count('@@TITLE@@')==1,'Unexpected HTML template')
     page=text.replace('@@TITLE@@',html.escape(m['title'])).replace('@@DATA@@',payload)
     if inv.get('assembly'):

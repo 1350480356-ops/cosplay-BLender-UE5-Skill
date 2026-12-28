@@ -213,6 +213,8 @@ def model_receipt(spec,cfg):
     folder=gate.resolve(spec.parent/cfg['detail'])
     if doc is not None:
         review_flow.same_detail(doc,folder)
+    else:
+        check('balanced' not in review_flow.getdoc(folder/'review.json'),'A balanced job requires its project manifest')
     receipt=gate.admit(folder,shot,cfg.get('blender_frame'))
     w,h=receipt['camera']['size']
     x,y=cfg['size']

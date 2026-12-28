@@ -169,6 +169,16 @@ def generate(page, create=False):
                 '交付清单分区与独立实渲不一致。请沿用该版布局，或另建版本重拍。')
     identity=dict(ppi=print_density.PPI,project=spec['name'],edition=spec['edition'],shot=spec['shot'],
                   preflight_sha256=proof_hash,images=imgs)
+    import review_budget as budget
+    if budget.is_balanced(spec):
+        data=budget.state(page.root,spec)
+        identity['balanced']=budget.stamp(data)
+        if create:
+            budget.check_order(data,'zoom',None,dict(source=identity),spec,page.root)
+            if not data['complete']:budget.checkpoint(data,budget.RESERVE['zoom'])
+        require(pre and 'detail' in data['verified'],'先取得本轮中档分区核验')
+        budget.acceptance(spec,page.root,page.doc('review.json',page.path(page.key('detail')).parent),
+                          'detail',page.path(page.key('detail')).parent/'review.json')
     def token_for(data):
         raw=json.dumps(data,sort_keys=True,ensure_ascii=False,separators=(',',':')).encode('utf8')
         return hashlib.sha256(raw).hexdigest()[:20]
@@ -208,6 +218,7 @@ def generate(page, create=False):
         blank=dict(schema=SCHEMA,source=identity,minimum=max(9,spec.get('target',9)),reviewer='',limits='',zones=[
             dict(id=k,rect=rect,action='',issues=[],
                  **{role:dict(score=None,note='') for role in roles}) for k,rect in rects])
+        if 'balanced' in identity:blank['balanced']=identity['balanced']
         with sheet.open('x',encoding='utf-8',newline='\n')as f:
             json.dump(blank,f,ensure_ascii=False,indent=2)
             f.write('\n')
@@ -221,6 +232,9 @@ def generate(page, create=False):
     if pre:
         floor=max(floor,page.doc(page.key('detail'))['threshold'])
     require(type(floor) in (int,float) and math.isfinite(floor) and floor<=10,'精修最低分无效')
+    budget.match(spec,data,page.root)
+    if budget.is_balanced(spec) and data.get('blind_receipt'):
+        budget.require_current(sheet,data,'zoom')
     receipt=blind.inspect(data,base,'zoom')
     floor=max(floor,receipt.get('threshold',9))
     auth=receipt['passed'] and needed(data.get('reviewer')) and needed(data.get('limits'))

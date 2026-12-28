@@ -8,6 +8,7 @@ from pathlib import Path
 import subprocess
 import sys
 import tempfile
+import time
 import zipfile
 
 LOCAL = Path(__file__).resolve().parent
@@ -34,27 +35,48 @@ def configured():
     return policy, agent
 
 
-def dispatch(operation, archive=None):
+class IssuerBusy(ValueError):
+    """The single local pipe did not accept a read-only CHECK in time."""
+
+
+def dispatch(operation, archive=None, *, timeout=None):
     rules.require(operation in ("CHECK", "ISSUE") and (operation == "ISSUE") == bool(archive),
                   "不支持的操作")
     _, broker = configured()
     cmd = [str(broker), operation]
     if archive:
         cmd.append(str(archive))
+    messages=[]
     with tempfile.TemporaryFile() as reply:
         with subprocess.Popen(cmd, stdout=reply, stderr=subprocess.PIPE,
                               stdin=subprocess.DEVNULL, cwd=str(broker.parent),
                               creationflags=getattr(subprocess,"CREATE_NO_WINDOW",0)) as proc:
-            for line in proc.stderr:
+            if timeout is None:
+                stream=proc.stderr
+            else:
+                try:
+                    _,diagnostics=proc.communicate(timeout=timeout)
+                except subprocess.TimeoutExpired as error:
+                    # Only stop the local client that this call owns. The shared issuer is untouched.
+                    proc.kill()
+                    proc.wait(timeout=10)
+                    raise ValueError('BALANCED_HOLD 本机等待已停止，核对签发端进度后再决定是否续接。已提交的批次可能仍在运行') from error
+                stream=diagnostics.splitlines()
+            for line in stream:
                 v = line.decode("utf-8", "replace").strip()
                 try:
                     v = json.loads(v)
                 except ValueError:
                     pass
                 if isinstance(v, str):
+                    messages.append(v[:300])
                     print(v[:300], file=sys.stderr, flush=True)
         reply.seek(0)
         output = reply.read()
+    if not output and operation=="CHECK" and any(
+            token in msg.lower() for msg in messages for token in
+            ("信号灯超时","所有管道实例都在使用中","semaphore timeout","all pipe instances are busy")):
+        raise IssuerBusy("本机签发端繁忙，未送出图证")
     rules.require(output, "没有有效回件，请核查本机签发程序")
     body = json.loads(output)
     rules.require(proc.returncode == 0 and body["status"] != "HOLD",
@@ -78,9 +100,29 @@ def validate_service(policy, report):
     return user, reviewer
 
 
-def doctor(requested=None):
+def available(wait_seconds):
+    # Never retry ISSUE. Only the read-only CHECK may queue on a known busy signal.
+    if not wait_seconds:
+        return dispatch("CHECK")
+    rules.require(0<wait_seconds<=900,"排队上限为 900 秒")
+    cutoff=time.monotonic()+wait_seconds
+    while True:
+        left=cutoff-time.monotonic()
+        if left<1:
+            raise IssuerBusy("BALANCED_BUSY 签发端仍忙，保留本轮图证")
+        try:
+            return dispatch("CHECK",timeout=max(1,int(left)))
+        except IssuerBusy:
+            left=cutoff-time.monotonic()
+            if left<=35:
+                raise
+            print("BALANCED_WAIT 签发端忙，只等待可用性自检，未发送图证",file=sys.stderr,flush=True)
+            time.sleep(min(30,left-25))
+
+
+def doctor(requested=None,wait_seconds=0):
     policy,_ = configured()
-    report = dispatch("CHECK")
+    report = available(wait_seconds)
     user, reviewer = validate_service(policy, report)
     model, origin = resolve_model(requested)
     return dict(status="ISSUER_READY", protocol=MODE, model=model, selected_by=origin,
@@ -117,13 +159,16 @@ def audit_model(audit, answer, stage, count, model):
     rules.require(expected == answer["run"], "签发记录未绑定本轮模型或双会话证据")
 
 
-def send_packet(packet, out, info):
+def send_packet(packet, out, info, *, budget=None):
     manifest, photos = blind.review_packet(packet)
     case = rules.fingerprint(manifest)
     with tempfile.TemporaryDirectory(prefix="cos-review-") as directory:
         archive = Path(directory) / "evidence.zip"
         package(packet, manifest, info["model"], archive)
-        response = dispatch("ISSUE", archive)
+        if budget is not None:
+            response = dispatch("ISSUE", archive,timeout=budget.timeout())
+        else:
+            response = dispatch("ISSUE", archive)
     rules.require(response.get("case") == case, "签发回件不属于本轮图证")
     out.mkdir(exist_ok=True)
     rules.require(out.resolve() == out, "回执目录不可使用链接")
@@ -147,6 +192,25 @@ def send_packet(packet, out, info):
 
 
 def run(a):
+    record=rules.read(a.sheet)
+    if 'balanced' not in record:
+        rules.require(record.get('schema')!='cos-balanced-detail-1','中档分区缺少时间记录')
+        for folder in a.sheet.resolve().parents:
+            cfg=folder/'审片清单.json'
+            if cfg.is_file():
+                rules.require(rules.read(cfg).get('review_mode')!='balanced',
+                              '本项目使用中档，请通过 review_flow.py submit 绑定本轮表单')
+                break
+        return _run(a)
+    import review_budget
+    with review_budget.Dispatch(a.sheet.resolve(strict=True),a.stage,a.role) as budget:
+        result=_run(a,budget)
+        budget.finish(result)
+        result["budget"]=review_budget.snapshot(budget.data,live=True)
+        return result
+
+
+def _run(a,budget=None):
     sheet = a.sheet.resolve(strict=True)
     root = sheet.parent
     rules.require(not a.sheet.is_symlink() and not sheet.is_relative_to(blind.ROOT),
@@ -164,9 +228,21 @@ def run(a):
     original = rules.read(sheet)
     existed = "blind_receipt" in original
     marker = original.get("blind_ticket", {})
-    info = None if existed else doctor(a.model)
+    if existed:
+        info=None
+    elif budget is None:
+        info=doctor(a.model)
+    else:
+        if a.stage=='frame':
+            rules.require(a.root.resolve()==budget.root,'整图应绑定本版中档交付目录')
+        budget.preflight()
+        allowance=budget.timeout()
+        rules.require(allowance>60,"BALANCED_HOLD 当前阶段不足一分钟，不排队")
+        info=doctor(a.model,min(900,allowance-30))
     selected = None if existed else info["model"]
     origin = "stored" if existed else info["selected_by"]
+    if budget is not None and not existed:
+        rules.require(origin=="thread","中档需由当前 Codex 会话确认用户选定的模型")
     if marker:
         rules.require(marker["stage"] == a.stage and marker["role"] == a.role and
                       (existed or marker["builder"] == info["builder"]), "请核对实际送审阶段与建模代号")
@@ -203,10 +279,16 @@ def run(a):
         receipt_dir.mkdir(exist_ok=True)
         rules.require(receipt_dir.resolve() == receipt_dir, "回执目录异常")
         archive = receipt_dir / "签发"
-        response = send_packet(packet, archive, info)
+        if budget is not None:
+            budget.before(manifest,token,selected)
+            response = send_packet(packet,archive,info,budget=budget)
+        else:
+            response = send_packet(packet, archive, info)
         if response["status"] == "REVIEW_HOLD":
             return dict(status="REVIEW_HOLD", signed=False, passed=False, issues=response["issues"],
                         evidence=str(archive), model=selected, cached=response.get("cached",False))
+        if budget is not None:
+            budget.timeout()
         # Reconstruct the case against the original files. apply records valid rejections as well.
         blind.apply(sheet, archive / "decision.json", archive / "decision.json.sig")
         summary = blind.inspect(rules.read(sheet), root, a.stage, a.role)
@@ -236,6 +318,7 @@ def main():
     p=argparse.ArgumentParser(description=__doc__)
     sub=p.add_subparsers(dest="action",required=True)
     check=sub.add_parser("doctor", help="Verify model, service, login and trust without model inference")
+    check.add_argument("--wait-seconds",type=int,default=0,help="Bounded local availability checks only, up to 900 seconds")
     task=sub.add_parser("run", help="Export, independently inspect, countersign and verify this sheet")
     task.add_argument("stage", choices=blind.LEVELS)
     task.add_argument("sheet", type=Path)
@@ -245,7 +328,7 @@ def main():
     for cmd in (check, task):
         cmd.add_argument("--model", help="User-selected ID for standalone use. Cannot override an active Codex thread.")
     a=p.parse_args()
-    result=doctor(a.model) if a.action=="doctor" else run(a)
+    result=doctor(a.model,a.wait_seconds) if a.action=="doctor" else run(a)
     print(json.dumps(result,ensure_ascii=False,indent=2))
     return 2 if result.get("passed") is False else 0
 

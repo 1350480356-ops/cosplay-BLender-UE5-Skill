@@ -39,10 +39,10 @@ $knownFiles=[ordered]@{
     'scripts\visual.py'='supervisor\visual.py'
     'scripts\issuer.py'='supervisor\issuer.py'
 }
-# Exact, reviewed predecessor/successor pairs for the grid migration.
+# Exact, reviewed revisions. Only the last hash in each list is a valid target.
 # A customized mandate requires its own administrator-managed migration.
 $gridMigration=@{
-    'scripts\blind.py'=@('b5e6c09baa5692ec2330f5748f05d355f704ff5ff6bd944d0cdcab6c07377338','5d301ffdd2dd9aa55a3880dd062ff8a7aa0fa873e0c36df4d4073edde561877d')
+    'scripts\blind.py'=@('b5e6c09baa5692ec2330f5748f05d355f704ff5ff6bd944d0cdcab6c07377338','5d301ffdd2dd9aa55a3880dd062ff8a7aa0fa873e0c36df4d4073edde561877d','1650bd14b91d454a4708a49a444a93e22ab987e16ade9aebbc3bdaf9d28896eb')
     'references\reviewer-brief.md'=@('48abfb3ee11a1044713af8feb5ff2d028648a3e9f89bb2c7b80990376608100f','a899cdf3ee30300dea02e482692f68ba173a42988287a80cf947fffa41173f0b')
     'references\visual-mandate.md'=@('5079dcfd90cb5912b686e103e01a2ebc44961ad49274181aedf7a4d65a78392e','3812792e884a308d6f8f52da6bcdeef22df2dd8343c66535b5e015d663933526')
 }
@@ -179,7 +179,7 @@ if ($Upgrade) {
             $pair=$gridMigration[$rel]
             $existing=(Get-FileHash -LiteralPath $installed -Algorithm SHA256).Hash
             $proposed=(Get-FileHash -LiteralPath $target -Algorithm SHA256).Hash
-            if($proposed -ne $pair[1] -or $existing -notin $pair) {throw "Unknown grid protocol revision $rel"}
+            if($proposed -ne $pair[-1] -or $existing -notin $pair) {throw "Unknown grid protocol revision $rel"}
             if($existing -ne $proposed) {$knownFiles[$rel]=$protocolFiles[$rel]}
         } else {
             Confirm-SameFile $installed $target

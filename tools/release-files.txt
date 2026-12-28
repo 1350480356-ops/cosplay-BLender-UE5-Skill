@@ -96,6 +96,7 @@ references/20-final-zoom.md
 references/21-print.md
 references/22-assembly.md
 references/auto-review.md
+references/balanced-review.md
 references/blind-review.md
 references/quick-review.md
 references/review-modes.md
@@ -147,7 +148,9 @@ scripts/render_coverage.py
 scripts/render_mrq_job.py
 scripts/repeat_read.py
 scripts/review.py
+scripts/review_budget.py
 scripts/review_flow.py
+scripts/review_focus.py
 scripts/review_grid.py
 scripts/review_identity.py
 scripts/review_page.py
@@ -183,6 +186,8 @@ templates/ue-layers.json
 templates/ue-still.json
 tests/assembly.py
 tests/assembly_blender.py
+tests/balanced_modes.py
+tests/balanced_review.py
 tests/blind_flow.py
 tests/blind_review.py
 tests/cloth_blender.py

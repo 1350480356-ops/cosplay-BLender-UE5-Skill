@@ -180,13 +180,22 @@ def verify(folder,scene=None,frame=None,*,archive=False):
     codes=region_ids(capture)
     records=safe(folder,'review.json')
     j=load(records)
-    require(j.get('schema')==SCHEMA and j['capture_sha256']==hashfile(folder/'tiles.json') and
+    use_focus='balanced' in j
+    if use_focus:
+        import review_budget as clock
+        import review_focus as focus
+        clock.validate_stamp(j)
+        coverage=focus.select(capture,inv,j,draft='blind_receipt' not in j)
+        selected={s['id'] for s in coverage['selected']}
+    require(j.get('schema')==(clock.DETAIL if use_focus else SCHEMA) and j['capture_sha256']==hashfile(folder/'tiles.json') and
             j['inventory_sha256']==hashfile(folder/'subjects.json'),'Review belongs to another run')
     expected={q['id']:q for q in inv['objects']}
     joined=merged_items(j,expected)
     conditions=j.get('minimum')
     require(type(conditions)in (int,float) and THRESHOLD<=conditions<=10,'The per-item floor is at least 9')
     errors=[]
+    if use_focus and coverage['missing_required']:
+        errors.append('待补录原有重点件 · '+str(coverage['missing_required'][:5]))
     auth=blind.inspect(j,folder,'detail')
     if not auth['passed']:
         errors.append(auth['reason'])
@@ -216,7 +225,13 @@ def verify(folder,scene=None,frame=None,*,archive=False):
         valid=[]
         for row in rows:
             key=row['id']
-            missing=scorecard(row,conditions)
+            technical=use_focus and label=='items' and key not in selected
+            if technical:
+                missing=focus.wear_errors(row)
+                if row.get('issues')!=[]:missing.append('open issues')
+                if any(row.get(k) is not None for k in FIELDS):missing.append('unsigned rating')
+            else:
+                missing=scorecard(row,conditions)
             if label=='items':
                 source=expected[key]
                 zones=row.get('zones',[])
@@ -231,13 +246,13 @@ def verify(folder,scene=None,frame=None,*,archive=False):
                 if row.get('inspection')in ('camera','both') and not zones:missing.append('camera proof')
                 if source.get('blockers'):missing.append('geometry or dependency alert')
             if missing:errors.append(label+' '+key+' · '+', '.join(missing))
-            else:valid.append(min(row[k]for k in FIELDS))
+            elif not technical:valid.append(min(row[k]for k in FIELDS))
         lows[label]=min(valid,default=None)
         grades[label]=len(valid)
     if not auth['verified']:
         grades=dict(zones=0,items=0)
         lows=dict(zones=None,items=None)
-    return dict(schema='cos-gate-1',blind=auth,passed=not errors,threshold=conditions,passed_count=grades,
+    return dict(schema='cos-gate-1',**({'coverage':coverage,'review_mode':'balanced'} if use_focus else {}),blind=auth,passed=not errors,threshold=conditions,passed_count=grades,
                 minimum_passed=lows,objects=len(expected),errors=errors,scene_sha256=capture['source_sha256'],
                 dimensions=list(FIELDS),wear_required=True,
                 capture_sha256=j['capture_sha256'],inventory_sha256=j['inventory_sha256'],
@@ -280,6 +295,10 @@ def admit(folder,scene,frame=None):
     require(prior.pop('html_sha256',None)==hashfile(safe(folder.resolve(),'detail.html')),
             'Review page missing or changed. Run check again')
     require(result==prior,'Run check for this exact review before final render')
+    if result.get('review_mode')=='balanced':
+        import review_budget as budget
+        path=folder.resolve()/'review.json'
+        budget.require_current(path,load(path),'detail',new_work=True)
     return result
 
 def main():

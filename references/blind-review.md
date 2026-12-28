@@ -1,10 +1,10 @@
 # 独立盲审与扣分
 
-> **新版严格模式专用。** 先确认[本项目的审片方式](review-modes.md)。原版快速见[自评手册](quick-review.md)，不执行本页的独立送审与签发命令。
+> 先确认[本项目的审片方式](review-modes.md)。下文展示严格版逐件流程。[中档均衡](balanced-review.md)使用同一套独立判读、复核和验签规则，按中档手册限定送审范围与总时长，通过 review_flow.py 操作。[原版快速](quick-review.md)无需独立送审。
 
 默认 2×2 共 4 格。[修改布局](19-regions.md)后，局部实渲、独立判读与全图原寸复核共用本版分格。文中 `全图4区` 是默认示例，送审以 `ZOOM_READY` 返回的实际复核表为准。旧版 4×4 证据继续原样核验。
 
-**默认入口**　已部署 Windows 独立服务时，使用[本包的自动审片](auto-review.md)完成同模型判读、复核和签收。以下手工登记与传递部分供离线交接或已有外部监督流程使用。已有独立端不重复建钥。两种方式共用本页的证据、验签与扣分规则。
+**默认入口**　已部署 Windows 独立服务时，使用[本包的自动审片](auto-review.md)完成同模型判读、复核和签收。以下手工登记与传递部分供离线交接或已有外部监督流程使用。已有独立端不重复建钥。自动与离线交接共用本页的证据、验签与扣分规则。
 
 适用于新建、续作、精修、净底、UE5 复拍和交付。旧工程与历史分数保留，旧自评只作返修线索。成片必须使用本版流程重新取得有效证据。
 
@@ -44,7 +44,7 @@ python -B -X utf8 scripts/blind.py bank 雪地
 - **局部**　按[分区](19-regions.md)独立曝光后，制作方补齐台账、`limits`、`inventory_note`、`parts_reviewed`、使用痕迹、附件和实际未解问题，保留四个分数字段为空。物件附图用独立 PNG。非图像读数保留在本机，附检必需的物件必须有可看的 PNG。补充不可见部位的侧视、无景深试片等。
 - **整幅**　各自准备[审片表](../templates/review.json)，锁定相机、场景版本、台账与硬检查。whole、hero、ground、background 用四张不同的无水印 PNG，before、after 只参与本机证据核验。推荐使用可复核的标准 sRGB 显影，移除非标准色彩配置造成的歧义。需要参考原图时在表内用 target_image 指向同目录或下级目录的脱敏 PNG。成片、净底和所选 UE5 分别用 final、clean、ue 三种角色。
 - **原寸复核**　对交付清单运行 zoom。填生成的精修复核.json 的 limits、各格 action 和实际未解决 issues，保留 reviewer、score 和 note 为空。
-- 如需核实超过 9.5 的单项，可在对应表加 witnesses 字典。每项包含 file、sha256 和 subjects 数组，路径相对于本表，使用另一次拍摄且可证明同一现象的 PNG。局部关联 A1、B2 等分区编号或 O000001 等匿名物件号，物件顺序先 items 再 parts。全图关联 camera、materials 等维度，原寸复核关联 final-A1、clean-B2、ue-B2 等。禁止将同张图的裁片、换文件名、重编码或其他无关画面作为独立证据。程序能排除相同文件与相同编码的重复画面，语义由审片方核查。
+- 如需核实超过 9.5 的单项，可在对应表加 witnesses 字典。每项包含 file、sha256 和 subjects 数组，路径相对于本表，使用另一次拍摄且可证明同一现象的 PNG。局部关联 A1、B2 等分区编号或 O000001 等匿名物件号，严格版物件顺序先 items 再 parts，中档按本轮重点清单的 code。全图关联 camera、materials 等维度，原寸复核关联 final-A1、clean-B2、ue-B2 等。禁止将同张图的裁片、换文件名、重编码或其他无关画面作为独立证据。程序能排除相同文件与相同编码的重复画面，语义由审片方核查。
 
 ~~~sh
 python -B -X utf8 scripts/blind.py pack detail ../job/tiles/review.json ../inbox/detail --builder maker-demo

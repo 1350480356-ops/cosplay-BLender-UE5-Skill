@@ -186,6 +186,11 @@ class Run:
         tmp.replace(file)
 
     def call(self,tag,request,timeout):
+        if getattr(self.args,'budget_end',None) is not None:
+            left=int(self.args.budget_end-time.time())
+            if left<1:
+                raise ValueError('BALANCED_HOLD 当前阶段时间耗尽，停止新渲染')
+            timeout=min(timeout or left,left)
         job=self.logs/(tag+'.json')
         job.write_text(json.dumps(request,ensure_ascii=False),encoding='utf8')
         log=job.with_suffix('.log')
@@ -349,7 +354,13 @@ class Run:
                     directory=(self.root/event['output']).parent
                     review=gate.prepare(directory)
                     review['minimum']=getattr(a,'minimum',9)
+                    if getattr(a,'balance',None):
+                        import review_focus
+                        review_focus.prepare(review,a.balance)
                     gate.write(directory/'review.json',review)
+                    if getattr(a,'balance',None):
+                        summary=review_focus.shortlist(directory,draft=True)
+                        print('BALANCED_FOCUS',summary['sample_count'],'/',summary['total'],directory/'重点清单.json')
                     checks=gate.verify(directory,a.scene,a.frame)
                     html=gate.page(directory,checks)
                     self.save()
@@ -434,8 +445,17 @@ def main(argv):
         if a.task=='tiles':
             try:
                 manifest=gate.load(a.grid_from) if a.grid_from else {}
-                if manifest.get('schema')=='cos-classic-delivery-1' or manifest.get('review_mode','strict')!='strict':
+                if manifest.get('schema')=='cos-classic-delivery-1' or manifest.get('review_mode','strict')not in ('strict','balanced'):
                     raise ValueError('原版使用 scripts/review_flow.py tiles 读取清单')
+                import review_budget as budget
+                if budget.is_balanced(manifest):
+                    home=a.grid_from.resolve().parent
+                    budget.need(a.grid_from.name=='审片清单.json' and a.folder.resolve().is_relative_to(home),'请在本版中档目录下拍摄')
+                    a.balance=budget.start(home,manifest)
+                    budget.checkpoint(a.balance,budget.RESERVE['detail'])
+                    budget.need('detail'not in a.balance['verified'],'本轮分区已经签发。修改工程请先另存返修轮次')
+                    a.budget_end=a.balance['deadline']-budget.RESERVE['detail']
+                    print('BALANCED_DEADLINE',budget.utc(a.balance['deadline']),flush=True)
                 setting=manifest.get('review_grid') if a.grid_from else a.grid
                 a.minimum=manifest.get('target',9)
                 if type(a.minimum)not in (int,float) or not 9<=a.minimum<=10:raise ValueError('目标应在 9 到 10 分之间')
@@ -446,6 +466,11 @@ def main(argv):
         if a.task=='still':
             a.detail=gate.resolve(a.detail)
             a.receipt=gate.admit(a.detail,a.scene,a.frame)
+            if a.receipt.get('review_mode')=='balanced':
+                import review_budget as budget
+                current=budget.require_current(a.detail/'review.json',gate.load(a.detail/'review.json'),'detail',new_work=True)
+                budget.checkpoint(current,budget.RESERVE['frame'])
+                a.budget_end=current['deadline']-budget.RESERVE['frame']
             if a.frame is None:a.frame=a.receipt['camera']['frame']
             print('DETAIL_OK',a.receipt['passed_count'],a.receipt['minimum_passed'])
         if a.task=='tiles' and (a.percent or a.format!='png'):

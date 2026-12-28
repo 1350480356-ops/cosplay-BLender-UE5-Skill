@@ -1,58 +1,58 @@
-# 一个安装包，两种审片方式
+# 三档审片与项目清单
 
-给新项目首次建档时先问用户。选项工具可用时使用两个明确选项。若用户已经说了“用原版”或“用新版”，直接执行已选模式。对既有版本先读清单，不反复询问。只有单纯咨询、只读检查或排错时，直接回答问题。
+先读本版 `审片清单.json`。有明确选择就沿用，未选择的新项目先在对话中一次给出三项，等用户确认。检查文件、查库和咨询无需选择。已有签发记录的老项目继续严格审片。单说“四格”“9.5 分”或“用 UE”不代表已经选档。
 
-| 项目 | 原版快速 quick | 新版严格 strict |
-|---|---|---|
-| 谁判断画面 | 当前会话按实际图证给出自评和返修说明 | 独立会话判读，另一个会话复核并签发 |
-| 时间 | 流程短，适合试稿。实际渲染仍取决于画幅和硬件 | 逐件复核、补证和返修要求更细。复杂场景可能跑十几个小时，有助于提高整体精细度 |
-| 服务与额度 | 无需独立签发服务，不额外提交盲审任务。正常对话仍可能使用额度 | 同模型自检、授权的匿名图证与独立审片服务，使用已登录的 Codex 额度 |
-| 布局 | 固定四格，A1 左上、A2 右上、B1 左下、B2 右下 | 默认四格，可另选 9 格、16 格或列 × 行 |
-| 制作 | 实际布料解算、挂点与碰撞、机械装配、零件精雕、材质做旧、光追检测 | 相同 |
-| 交付 | 离线审片页标注制作方自评，300 PPI 成片和约定的辅助文件 | 离线审片页展示独立记录，输出规格相同 |
+| 审片方式 | 谁检查，检查什么 | 时间和额度 |
+| --- | --- | --- |
+| 原版快速 `quick` | 当前会话查看真实图证，逐格、逐件、整图与原寸自评。结果标明制作方自评 | 适合试稿和快速迭代，无独立送审 |
+| 中档均衡 `balanced` | 全部物件与子件做技术检查。四格和最多 16 个重点件由独立会话看图，整图和原寸仍需独立签发 | 从首次四格任务起共 12 小时，含排队和最多一次返修。消耗 Codex 额度，超时保留待审 |
+| 新版严格 `strict` | 对每个分区、每件物品及子件、每张交付画面和原寸裁片独立判读、复核签发 | 适合逐件精细验收。复杂项目可能超过 50 小时，使用 Codex 额度 |
 
-两种都需要真实图证。耗时不能保证特定评分。任何一项未达对应门槛都要实际返修。首次选择只确定审片方式，不自动购买、上传私人原片、改变系统服务或新增外部授权。
+三档都保留布料模拟、装配检测、零件精雕、做旧、显卡能力检查、300 PPI 和离线审片页。四格按 A1 左上、A2 右上、B1 左下、B2 右下排列。中档与严格都按同一套签发标准判定所送项目，技术核查没有视觉分。每档的覆盖范围必须如实展示。选择审片方式不会自动授权上传私人原片、购买服务或修改机器配置。
 
 ## 从项目清单开始
 
-在解压后的技能根目录使用 Python 3.11 或以上版本。脚本只接受一个明确的选择。下面三种建档方法任选一种，换成自己的新项目目录。
+在技能根目录使用 Python 3.11 或以上版本。以下建档命令选一条。对话中已经选定时用对应名称，不再弹窗。
 
 ```sh
 python -B -X utf8 scripts/review_flow.py init "../project" --dialog
 python -B -X utf8 scripts/review_flow.py init "../project" --review-mode quick
+python -B -X utf8 scripts/review_flow.py init "../project" --review-mode balanced
 python -B -X utf8 scripts/review_flow.py init "../project" --review-mode strict
 ```
 
-需要更高门槛时在初始化命令末尾加 `--target 9.5`。更高目标要同步写入每张整图评分表的 `context.user_floor`。明确指定四格时加 `--grid 2x2`，优先于环境偏好。可同时加 `--name "雨夜站台" --edition V01 --shot "主机位"`。新版允许加 `--grid 3x2`。未指定分格时新版沿用已配置的 `COS_REVIEW_GRID` 或默认四格，原版始终四格。桌面弹窗用 Python 自带的 Tk，关闭窗口不会建档。交互式 Windows 终端缺省时自动打开选择窗。其他终端可以输入选项，无法交互时返回 `REVIEW_MODE_REQUIRED`，由当前 Agent 在对话里询问。选择窗口和 Agent 选项只需其中一种。
+可加 `--name "雨夜站台" --edition V01 --shot "主机位" --target 9.5`，每张整图表的 `context.user_floor` 保持同一目标。原版和中档固定四格。严格默认四格，可指定 `--grid 3x2` 等布局，未指定时也会读取 `COS_REVIEW_GRID`。用户指定四格时显式加 `--grid 2x2`。
 
-清单以 `review_mode` 和对应数据格式区分两种方式。原版调用 `quick/scripts` 和 `quick/templates`，新版调用根目录的 `scripts` 和 `templates`。两个流程都在当前包内。保留 `quick` 子目录，不需要另安装同名技能。已有 v1.2.3 独立签发项目按原布局继续新版，保留原签名及版本，不导入原版成绩。换方式请新建版本目录，重新拍摄并验收，禁止靠改清单或旧分数放行。
+Windows 交互终端省略选项时尝试打开 Tk 选择窗，关闭或取消不建档。无交互环境返回 `REVIEW_MODE_REQUIRED`，由当前 Agent 给出三项。终端参数推荐使用名称，旧数字 1 和 2 仍表示原版和新版，3 表示中档。
 
 ```sh
 python -B -X utf8 scripts/review_flow.py status "../project/审片清单.json"
 ```
 
+保留完整包。`review_flow.py` 为原版选择 `quick/`，为中档和严格选择根目录下的脚本。三档使用各自的数据格式，禁止混用表单、成绩或签名。用户要求切换时另建版本重新取证，不修改旧工程。中档开始前读[中档操作手册](balanced-review.md)，按其中的步骤筛查重点和预估批次。
+
 ## 制作与验收
 
-以下路径仅为示例，取自同一份工程。先按[装配与挂布](22-assembly.md)实测，再拍各格。新版先按[自动审片手册](auto-review.md)准备服务，并执行 `python -B -X utf8 scripts/review_flow.py doctor "../project/审片清单.json"`。原版跳过服务相关命令。
+以下路径仅为示例，取自同一份工程。先按[装配与挂布](22-assembly.md)实测，再拍各格。中档和严格先按[自动审片手册](auto-review.md)准备服务，并执行 `python -B -X utf8 scripts/review_flow.py doctor "../project/审片清单.json"`。原版跳过服务相关命令。
 
 ```sh
 python -B -X utf8 scripts/review_flow.py tiles "../project/审片清单.json" "../project/regions" --scene "../project/scene.blend" --mode auto
 ```
 
-保存 `REVIEW` 输出的表路径。两种方式都先补齐物件、子件、做旧、附检和限制。原版按照[原版打分](quick-review.md)看图逐项填写。新版制作方留空评分，按实际路径运行 `submit detail`。例中的 `tiles-01` 以本次成功会话为准。
+保存 `REVIEW` 输出的表路径。三档都先补齐物件、子件、做旧、附检和限制。原版按照[原版打分](quick-review.md)看图逐项填写。中档制作方完成清单后先运行 shortlist 与 estimate。中档与严格的制作方都留空分数，按实际路径运行 `submit detail`。例中的 `tiles-01` 以本次成功会话为准。
 
 ```sh
 python -B -X utf8 scripts/review_flow.py submit "../project/审片清单.json" detail "../project/regions/tiles-01/review.json" --scene "../project/scene.blend"
 ```
 
-两种模式都运行以下局部核验。只有当前保存的工程、当前帧及本次验收表通过 `DETAIL_OK` 后才可以运行第二条命令。原版看图自评不代表独立验收。若首轮未过，保留证据、修复并另存新版本。
+三档都运行以下局部核验。只有当前保存的工程、当前帧及本次验收表通过 `DETAIL_OK` 后才可以运行第二条命令。原版看图自评不代表独立验收。若首轮未过，保留证据、修复并另存新版本。
 
 ```sh
 python -B -X utf8 scripts/review_flow.py detail "../project/审片清单.json" "../project/regions" --scene "../project/scene.blend"
 python -B -X utf8 scripts/review_flow.py render "../project/审片清单.json" "../project/output" --scene "../project/scene.blend" --detail "../project/regions" --mode auto
 ```
 
-把成片、相机、设备报告和 `files.detail` 等相对路径写入审片清单。每张成片、净底与实际选择的 UE5 成片均有单独的整图表。新版对每张运行下列第一条，角色可为 `final`、`clean`、`ue`，原版自行据图填写后从第二条开始。单表核验与生成全图原寸裁片是两步。
+把成片、相机、设备报告和 `files.detail` 等相对路径写入审片清单。每张成片、净底与实际选择的 UE5 成片均有单独的整图表。中档和严格对每张运行下列第一条，角色可为 `final`、`clean`、`ue`，原版自行据图填写后从第二条开始。单表核验与生成全图原寸裁片是两步。
 
 ```sh
 python -B -X utf8 scripts/review_flow.py submit "../project/审片清单.json" frame "../project/score/final.json" --root "../project" --role final
@@ -60,7 +60,7 @@ python -B -X utf8 scripts/review_flow.py frame "../project/审片清单.json" ".
 python -B -X utf8 scripts/review_flow.py zoom "../project/审片清单.json"
 ```
 
-用 `ZOOM_READY` 显示的实际复核表路径填入下一条命令。仅新版执行 `submit`，原版不运行。各角色成片与每格都要复核。补齐后，两种方式都运行 `build` 和 `check`，从实际交付目录打开 HTML。新版每份签发回复仍须通过对应阶段，低分或未签发时不准降级。原版遇到未评分或缺图直接返修。
+用 `ZOOM_READY` 显示的实际复核表路径填入下一条命令。仅中档和严格执行 `submit`，原版不运行。各角色成片与每格都要复核。补齐后，三档都运行 `build` 和 `check`，从实际交付目录打开 HTML。中档和严格的每份签发回复仍须通过对应阶段，低分或未签发时不准降级。原版遇到未评分或缺图直接返修。
 
 ```sh
 python -B -X utf8 scripts/review_flow.py submit "../project/审片清单.json" zoom "../project/04_审片/全图4区/<本次编号>/精修复核.json"

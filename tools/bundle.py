@@ -10,7 +10,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parents[1]
 NAME = 'cos-backplate-lab'
-VERSION = '1.2.5'
+VERSION = '1.2.6'
 LIST = ROOT / 'tools' / 'release-files.txt'
 REPO_ONLY = {'.gitignore', '.gitattributes', 'tools/bundle.py', 'tools/release-files.txt'}
 DOC_ART = 'docs/capabilities-zh.png'
@@ -47,7 +47,9 @@ def approved_files():
                       'SKILL.md', 'README.md', 'agents/openai.yaml', 'assets/review.html',
                       'assets/detail.html', 'scripts/blender_print.py', 'scripts/print_density.py',
                       'scripts/review_flow.py','scripts/review_picker.py','tests/review_choice.py',
-                      'references/review-modes.md','references/quick-review.md',
+                      'references/review-modes.md','references/quick-review.md','references/balanced-review.md',
+                      'scripts/review_budget.py', 'scripts/review_focus.py',
+                      'tests/balanced_review.py', 'tests/balanced_modes.py',
                       'quick/scripts/review_page.py','quick/scripts/detail_gate.py','quick/scripts/detail_ui.py',
                       'quick/scripts/review.py','quick/scripts/review_grid.py','quick/scripts/final_zoom.py',
                       'quick/scripts/assembly_scene.py','quick/scripts/cloth_fit.py','quick/scripts/gpu_render.py',
@@ -120,7 +122,7 @@ def install_files(data):
 def pack(path, files):
     with ZipFile(path, 'x') as bundle:
         for name, body in sorted(files.items()):
-            item = ZipInfo(f'{NAME}/{name}', date_time=(2026, 12, 28, 0, 0, 0))
+            item = ZipInfo(f'{NAME}/{name}', date_time=(2026, 12, 29, 0, 0, 0))
             item.create_system = 3
             item.external_attr = 0o100644 << 16
             bundle.writestr(item, body, compress_type=ZIP_DEFLATED, compresslevel=9)

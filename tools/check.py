@@ -1,4 +1,4 @@
-"""Check both modes in isolated folders. Strict tests use system OpenSSH and throwaway keys. No real project or remote reviewer."""
+"""Check all three modes in isolated folders. Independent review tests use system OpenSSH and throwaway keys. No real project or remote reviewer."""
 import argparse
 import importlib
 from pathlib import Path
@@ -7,8 +7,8 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-CORE = ("ue_versions", "review_choice", "quick/grid_layout", "quick/regions", "quick/frame", "grid_layout", "smoke", "delivery", "devices", "light_response", "studio", "regions", "print_output", "blind_review", "assembly", "cloth_report", "codex_review")
-IMAGE = ("ue_outputs", "quick/final_zoom", "final_zoom","blind_flow","review_packets")
+CORE = ("ue_versions", "review_choice", "balanced_modes", "quick/grid_layout", "quick/regions", "quick/frame", "grid_layout", "smoke", "delivery", "devices", "light_response", "studio", "regions", "print_output", "blind_review", "assembly", "cloth_report", "codex_review")
+IMAGE = ("ue_outputs", "balanced_review", "quick/final_zoom", "final_zoom","blind_flow","review_packets")
 MODULES = ("numpy", "cv2", "OpenEXR", "PyOpenColorIO", "PIL.Image", "psd_tools")
 
 

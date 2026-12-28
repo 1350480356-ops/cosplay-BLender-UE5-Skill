@@ -6,6 +6,7 @@ import csv
 import hashlib
 import html
 import json
+import review_budget as budget
 import math
 import os
 from pathlib import Path, PureWindowsPath
@@ -304,6 +305,7 @@ class Page:
             for r in csv.DictReader(f):
                 self.link(self.path(r.get('proof'),base))
         role={'成片':'final','净底':'clean','UE 复拍':'ue'}[label]
+        budget.acceptance(self.j,self.root,record,role,sheet)
         result = review.check(record,base,role)
         auth=result['blind']
         need(auth['verified'],auth['reason'])
@@ -540,6 +542,7 @@ class Page:
         folder=proof.parent
         project=self.path(self.key('project'))
         evidence=self.doc(raw)
+        budget.acceptance(self.j,self.root,self.doc('review.json',folder),'detail',folder/'review.json')
         verified=detail_gate.verify(folder,project,archive=True)
         page=self.path('detail.html',folder)
         page_hash=evidence.pop('html_sha256',None)
@@ -564,7 +567,8 @@ class Page:
             need(alt.get('detail_check')==verified and alt['selected']['frame']==verified['camera']['frame'],
                  '净底与主图必须共用已验收的镜头和工程')
         return dict(url=self.url(page),review=self.url(proof),count=verified['objects'],regions=len(self.doc('tiles.json',folder)['rows']),
-                    low=verified['minimum_passed'],limit=verified['threshold'],blind=verified['blind'])
+                    low=verified['minimum_passed'],limit=verified['threshold'],blind=verified['blind'],
+                    **({'sample':verified['coverage']['sample_count']} if 'coverage' in verified else {}))
 
     def cycles_report(self, role):
         # Match the delivered file, not a probe pass or an old JPG preview.
@@ -667,13 +671,18 @@ class Page:
 
     def collect(self):
         j,d = self.j,self.data
-        need(j.get('schema')==SCHEMA,'请使用本版 delivery.json 模板')
+        need(j.get('schema')in (SCHEMA,budget.SCHEMA),'请使用本版 delivery.json 模板')
         for k,label in [('name','项目名'),('edition','版本'),('shot','镜头'),('engine','渲染器'),
                         ('caption','成片说明'),('composition','构图说明'),('composite','接景操作'),('limits','限制与待核对项')]:
             d[k] = self.test(label,text,j.get(k),label) or ''
         d['subtitle'] = j.get('subtitle') or ''
         need(j.get('scope') in ('stage','scene'),'scope 只接受 stage 或 scene')
-        d['review_mode']='strict'
+        d['review_mode']=review_flow.mode_of(j)
+        if d['review_mode']=='balanced':
+            data=budget.state(self.root,j)
+            d['budget']=budget.snapshot(data)
+            if d['budget']['state']!='reviewed':
+                self.issues.append('中档独立审片未完成，超时或未签发时保留阶段页')
         d['target'] = self.test('目标',num,j.get('target',9),'加权门槛',9,10) or 9
         if j.get('scope')!='scene':
             self.issues.append('阶段交付 · 本次未按完整场景验收')
@@ -726,7 +735,7 @@ class Page:
 
     def render(self, report, ref):
         self.block = {self.out.resolve(),report.resolve(),ref.resolve()}
-        need(self.j.get('schema')==SCHEMA,'请使用本版 delivery.json 模板')
+        need(self.j.get('schema')in (SCHEMA,budget.SCHEMA),'请使用本版 delivery.json 模板')
         self.test('交付数据',self.collect)
         d = self.data
         if self.j.get('scope')=='scene' and not d.get('blind'):
@@ -738,11 +747,13 @@ class Page:
         # Escape JSON for an inert script element and insert it only once.
         payload = plain(d).replace('<',r'\u003c').replace('>',r'\u003e').replace('&',r'\u0026')
         template = (ROOT/'assets/review.html').read_text('utf-8')
+        if self.j['schema']==budget.SCHEMA:
+            template=budget.page_header(template,d.get('budget'))
         need(template.count('@@DATA@@')==1,'审片模板标记错误')
         title = html.escape(str(d.get('name') or '项目')+' · 空景审片')
         document = MARK+template.replace('@@TITLE@@',title).replace('@@DATA@@',payload)
         data = document.encode('utf-8')
-        summary = dict(schema=SCHEMA,review_mode='strict', status=d['status'],passed=not self.issues,
+        summary = dict(schema=self.j['schema'],review_mode=review_flow.mode_of(self.j), status=d['status'],passed=not self.issues,
                        scope=self.j.get('scope'),name=d.get('name'),edition=d.get('edition'),shot=d.get('shot'),
                        engine=d.get('engine'),ue_requested=d.get('dual'),excluded=d['omitted'],
                        print=d['print'],zoom=final_zoom.report(d.get('zoom')),
@@ -754,6 +765,8 @@ class Page:
                        blind={k:{a:v.get(a) for a in ('case','reviewer','run','verified','passed','count','minimum','threshold')}
                               if v else None for k,v in d.get('blind',{}).items()},
                        limits='独立审片负责视觉判断，程序核实签发身份、图证、版本和扣分。')
+        if 'budget' in d:
+            summary.update(budget=d['budget'],limits='全量技术核查，四格及重点样本独立盲审。整图、原寸按交付角色核验。未抽中项无视觉分。')
         raw = json.dumps(summary,ensure_ascii=False,indent=2,sort_keys=True,allow_nan=False)
         return data,(raw+'\n').encode('utf-8'),summary
 
@@ -780,16 +793,26 @@ def execute(action,cfg,base,name,spec):
     if init:
         need(not any(p.exists() for p in (cfg,out,report)), '同名清单或页面已存在，请沿用 build 或新建版本目录')
         base.mkdir(parents=True,exist_ok=True)
+        if budget.is_balanced(spec):
+            need(not (base/budget.STATE).exists(),'已有中档进度，不能在原目录重新计时')
+            budget.initialize(base,spec)
         with cfg.open('x',encoding='utf8') as f:
             json.dump(spec,f,ensure_ascii=False,indent=2)
             f.write('\n')
     need(base.is_dir(),'找不到交付根目录')
-    need(review_flow.mode_of(spec)=='strict','请用清单标明的审片方式')
+    need(review_flow.mode_of(spec) in ('balanced','strict'),'请用清单标明的审片方式')
+    if budget.is_balanced(spec):
+        need(cfg.name=='审片清单.json' and base==cfg.parent,'中档须使用本版根目录下的清单')
+        tracker=budget.state(base,spec)
+        if action=='zoom'and tracker['complete'] is None:
+            budget.checkpoint(tracker)
     page = Page(spec,base,out)
     page.write_zoom=action=='build'
+    if budget.is_balanced(spec):
+        page.write_zoom=page.write_zoom and budget.phase(tracker)=='active' and budget.remaining(tracker)>budget.RESERVE['zoom'] and budget.requested(spec)<=set(tracker['verified'])
     if action=='zoom':
         page.block={out,report,cfg}
-        need(spec.get('schema')==SCHEMA,'请使用本版审片清单')
+        need(spec.get('schema')in (SCHEMA,budget.SCHEMA),'请使用本版审片清单')
         result=final_zoom.generate(page,True)
         return 0, result, out, report
     data,raw,summary = page.render(report,cfg)
@@ -805,7 +828,7 @@ def execute(action,cfg,base,name,spec):
             need(report.is_file(),'原页面核验记录缺失，请保留旧文件并指定新的 --out')
         if report.exists():
             prev = read_json(report)
-            need(prev.get('schema')==SCHEMA and prev.get('page')==out.name and
+            need(prev.get('schema')==spec['schema'] and prev.get('page')==out.name and
                  prev.get('name')==spec['name'] and prev.get('edition')==spec['edition'] and
                  prev.get('shot')==spec['shot'],'保留其他项目、版本或镜头，请换输出目录')
             need(not out.exists() or digest(out)==prev['html_sha256'],'页面已手动更改，请保留它并换输出名')
@@ -875,7 +898,7 @@ def main(argv=None):
     p.add_argument('--edition',default='V01')
     p.add_argument('--shot',default='主机位')
     m = p.add_mutually_exclusive_group()
-    m.add_argument('--review-mode',help='Choose quick (原版) or strict (新版). No implicit default for a new project.')
+    m.add_argument('--review-mode',help='Choose quick (原版), balanced (中档) or strict (新版). No implicit default for a new project.')
     m.add_argument('--dialog',action='store_true',help='Open the offline review picker before creating anything.')
     p.add_argument('--target',type=float,default=9,help='Project score target in [9,10]')
     p.add_argument('--grid',help='Number of regions or columns x rows for this edition. Optional when inheriting a native capture.')
@@ -901,7 +924,10 @@ def main(argv=None):
             return review_flow.local_page(params)
         spec = read_json(ROOT/'templates/delivery.json')
         spec.update(name=a.name or base.name,edition=a.edition,shot=a.shot)
-        spec.update(review_mode='strict',target=a.target,review_grid=rg.label(rg.selection(a.grid)))
+        spec.update(review_mode=mode,target=a.target,review_grid=rg.label(rg.selection(a.grid if mode=='strict' else (a.grid or '2x2'))))
+        if mode=='balanced':
+            need(spec['review_grid']=='2×2','中档固定四格。更多分区请选严格审片。')
+            budget.configure(spec)
         name = base/page_name(spec['name'])
     else:
         cfg = a.manifest.resolve()

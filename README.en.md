@@ -1,6 +1,6 @@
 # COS Backplate Lab
 
-**[Download v1.2.5](https://github.com/1350480356-ops/cosplay-BLender-UE5-Skill/releases/download/v1.2.5/cos-backplate-lab-v1.2.5.zip)** · [Release notes](https://github.com/1350480356-ops/cosplay-BLender-UE5-Skill/releases/tag/v1.2.5) · [Previous version](https://github.com/1350480356-ops/cosplay-BLender-UE5-Skill/releases/tag/v1.2.4)
+**[Download v1.2.6](https://github.com/1350480356-ops/cosplay-BLender-UE5-Skill/releases/download/v1.2.6/cos-backplate-lab-v1.2.6.zip)** · [Release notes](https://github.com/1350480356-ops/cosplay-BLender-UE5-Skill/releases/tag/v1.2.6) · [Previous version](https://github.com/1350480356-ops/cosplay-BLender-UE5-Skill/releases/tag/v1.2.5)
 
 [简体中文](README.md) · [Setup](#setup) · [Example](#example) · [Print output](#print-output) · [Changes](CHANGELOG.md)
 
@@ -14,32 +14,35 @@ Blender-only projects can skip Unreal. For a UE reshoot, prefer 5.9 for new work
 
 On Windows, the optional [UE workflow](references/ue59.md) includes [editor discovery](scripts/ue_engine.py), [matched stills](templates/ue-still.json), a local read-only [Unreal MCP check](scripts/ue_mcp_check.py), and a [Movie Render Graph preset builder](templates/ue-layers.json). Check the native 16-bit PSD layers and alpha, then save a separate 300 PPI copy. For a portrait, hide Beauty and place the subject above Clean and below Foreground. Keep the EXR masters and check the look separately.
 
-## Choose how to review a project
+## Choose a review mode
 
-Version 1.2.5 ships both options in **one ZIP**. The agent asks once when starting a new project edition. You can also specify the mode in your request.
+Version 1.2.6 includes all three modes in **one ZIP**. Choose once for a new project edition, either in your request or in the picker.
 
-| Mode | When to use it | Review process |
-|---|---|---|
-| **Original · Quick** | Drafts and fast iterations | The current session visually reviews four rendered regions, each item, each frame and native crops. No separate signing service is needed. |
-| **New · Strict** | Scenes that need a closer inspection of materials, connections and fine detail | Independent Codex review and countersigning, followed by repairs and new exposures. Complex projects may take **well over ten hours** and use the signed-in account's Codex quota. |
+| Mode | Coverage | Best for |
+| --- | --- | --- |
+| **Quick** `quick` | The current session checks four rendered regions, each object, full frames and native crops. Results are labeled as self-assessed. | Fast iteration without a separate reviewer |
+| **Balanced** `balanced` | Technical checks for every item. Independent review of four regions and up to 16 key items, followed by independent review of each requested output and its native crops. | A 12-hour review budget with up to one repair round |
+| **Strict** `strict` | Independent assessment and sign-off for every region, object, part, full frame and native crop. | Detailed per-item acceptance. Complex projects can take more than 50 hours. |
 
-Both keep cloth simulation, mechanical assembly checks, fine part modeling, physical wear, GPU checks, 300 PPI export and an offline review page. Both start at 2×2. Quick uses a fixed four-cell layout. Strict also supports custom layouts. Time and results vary by project.
+The Balanced clock starts with the first regional render or an explicit `start`. It includes queue time, full-frame rendering during review and rework. Earlier modeling time is outside the budget. If time runs short, the client stops scheduling work and retains the evidence as pending. Jobs already sent to a shared service may finish later. The deadline never grants approval. Items with technical checks alone have no visual score.
+
+All modes keep cloth simulation, assembly checks, fine modeling, physical wear, GPU checks, 300 PPI export and an offline review page. Quick and Balanced use four regions. Strict defaults to four and accepts custom grids.
 
 ~~~sh
-python -B -X utf8 scripts/review_flow.py init ../scene-v01 --dialog
+python -B -X utf8 scripts/review_flow.py init "../project" --dialog
 ~~~
 
-For a terminal or a headless workflow, replace `--dialog` with `--review-mode quick` or `--review-mode strict`. Closing the picker cancels setup. The selection is stored in the project manifest and reused on resume. Existing v1.2.3 signed projects stay in Strict. To change modes, start another edition and collect fresh evidence.
+For a terminal or a headless workflow, replace `--dialog` with `--review-mode quick`, `--review-mode balanced` or `--review-mode strict`. Closing the picker cancels setup. Existing editions keep their mode. Older signed projects remain Strict. Start a new edition with fresh evidence to change modes.
 
-[Workflow](references/review-modes.md) · [Quick scoring](references/quick-review.md) · [Strict service](references/auto-review.md)
+[Workflow](references/review-modes.md) · [Balanced guide](references/balanced-review.md) · [Quick scoring](references/quick-review.md) · [Signing service](references/auto-review.md)
 
-## Set up automatic review for Strict only
+## Set up automatic review for Balanced and Strict
 
 The ZIP includes the Codex client, Windows supervisor source, and [setup guide](references/auto-review.md). No other installation of this skill is needed. On x64 Windows, use the official Codex desktop app, a signed-in ChatGPT account, the system OpenSSH client, PowerShell 7.2+ and the .NET Framework x64 compiler. From the extracted skill directory a supervisor can run `pwsh -NoProfile -File ./supervisor/Setup.ps1 -Prepare` to build and check the isolated runtime. It downloads two pinned Python dependencies unless provided locally. After reviewing the source, a supervising administrator uses `-Install` once to create a restricted, on-demand signing service. Use `-Upgrade` only for a compatible existing installation. The ZIP contains no accounts, private keys or trust store.
 
 Inside the intended Codex conversation, run `python -B -X utf8 scripts/auto_blind.py doctor`. Look for `ISSUER_READY`, `selected_by=thread` and the current model. The client requests model metadata without loading prior turns. A standalone terminal needs an explicit `--model`. For each authorized batch two isolated Codex sessions use the selected model to review and verify anonymous images. The service checks their distinct identities and model reports. A reroute, missing signature or unsupported model blocks approval.
 
-Only authorized evidence may be sent. Running a review uses Codex quota. Inspect visible content for identifying details. The process covers `run detail`, `run frame` for each requested output and `run zoom`. Retain the original sheet and receipts on retries. A signed rejection remains a rejection. Use the [offline handoff](references/blind-review.md) on other systems or when network use is prohibited. Reuse available assets first, then build missing pieces in Blender. Tripo is optional.
+Only authorized evidence may be sent. Running a review uses Codex quota. Inspect visible content for identifying details. Balanced uses `review_flow.py estimate` and `review_flow.py submit` for each stage. Strict covers `run detail`, `run frame` for each requested output and `run zoom`. Retain the original sheet and receipts on retries. A signed rejection remains a rejection. For Strict, use the [offline handoff](references/blind-review.md) on other systems or when network use is prohibited. Reuse available assets first, then build missing pieces in Blender. Tripo is optional.
 
 ## Curtain and tablecloth checks in v1.2.1
 
@@ -114,9 +117,9 @@ For an existing scene, request a new version with a locked camera and supply the
 
 ## What gets checked
 
-- **Before the full frame**, both modes inspect independent camera regions and the geometry, support, materials and wear of individual items. Every local component must reach at least 9.0.
+- **Before the full frame**, all modes check camera regions and the geometry, support, materials and wear of each item. Balanced assigns independent visual scores only to the regions and selected items. Each scored local criterion must reach at least 9.0.
 - **At handoff** the workflow checks the actual full-size files again using the same grid. Open the local review page to inspect details at 1×, 2× or 4×, compare revisions, check proposed foot and head positions, and inspect masks.
-- **Scoring** in Quick uses eight weighted whole-frame categories with a minimum of 8.5 per category and 9.0 overall. Strict requires an independent review, at least 9.0 in each category and 9.0 overall. Both apply higher requested targets and enforce all technical checks.
+- **Scoring** in Quick uses eight weighted whole-frame categories with a minimum of 8.5 per category and 9.0 overall. Balanced and Strict require an independent review, at least 9.0 in each category and 9.0 overall. All modes apply higher requested targets and enforce all technical checks.
 
 Use `python -B -X utf8 scripts/gpu_render.py probe ../device-test` to test Cycles on a new device. Set `--blender` if Blender is outside PATH. Auto mode prefers confirmed hardware ray tracing, then a standard GPU and finally CPU rendering. Check the actual frame's `gpu.json`. UE5 checks its own rendering path.
 
