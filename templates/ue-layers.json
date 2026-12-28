@@ -1,0 +1,34 @@
+{
+  "expected_engine": "5.9",
+  "project_file": "Copy/Set.uproject",
+  "review_manifest": "审片清单.json",
+  "blender_scene": "set.blend",
+  "blender_frame": 1,
+  "detail": "regions",
+  "level": "/Game/Set/LV_Day",
+  "sequence": "/Game/Camera/SQ_Day",
+  "camera_label": "Cine_Day",
+  "size": [
+    3840,
+    2160
+  ],
+  "take": "Layer01",
+  "samples": 8,
+  "warm_up": 14,
+  "tiles": 1,
+  "transparent_layers": [
+    "Foreground"
+  ],
+  "layers": {
+    "Beauty": [],
+    "Clean": [
+      "NearLeaves",
+      "Dew"
+    ],
+    "Foreground": [
+      "Courtyard",
+      "FarHills",
+      "Ground"
+    ]
+  }
+}

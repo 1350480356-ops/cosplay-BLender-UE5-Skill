@@ -1,6 +1,6 @@
 # COS Backplate Lab
 
-**[下载 v1.2.4 安装包](https://github.com/1350480356-ops/cosplay-BLender-UE5-Skill/releases/download/v1.2.4/cos-backplate-lab-v1.2.4.zip)**　·　[发行说明](https://github.com/1350480356-ops/cosplay-BLender-UE5-Skill/releases/tag/v1.2.4)　·　[上一个版本](https://github.com/1350480356-ops/cosplay-BLender-UE5-Skill/releases/tag/v1.2.3)
+**[下载 v1.2.5 安装包](https://github.com/1350480356-ops/cosplay-BLender-UE5-Skill/releases/download/v1.2.5/cos-backplate-lab-v1.2.5.zip)**　·　[发行说明](https://github.com/1350480356-ops/cosplay-BLender-UE5-Skill/releases/tag/v1.2.5)　·　[上一个版本](https://github.com/1350480356-ops/cosplay-BLender-UE5-Skill/releases/tag/v1.2.4)
 
 [English](README.en.md) · [安装](#安装) · [提示词](#三种用法) · [交付](#交付清单) · [手册](references/08-tools.md) · [更新](CHANGELOG.md)
 
@@ -14,7 +14,17 @@
 - **出片前**，默认实渲四个分区，逐件检查道具、材质与使用痕迹。
 - **交付时**，提供 300 PPI 成片、可编辑工程、约定的分层文件和离线审片页。
 
-## v1.2.4　选一种审片方式
+## v1.2.5　同一个镜头，换引擎前先比一张
+
+只想用 Blender 时，可以跳过 UE。需要复拍时，新工程优先 **UE 5.9**。旧工程保留原件，在副本中核对 5.8 与 5.9 的摄影机、曝光和渲染通道。两版画面相当时采用 5.9。
+
+- **同机位对照**　先读回实际队列和相机，再按整幅与分区计算差异。最后由选定的审片流程看图判断。
+- **原生分层 PSD**　在 Windows 版 UE 5.9 中可分别渲染全景、净底与透明前景。用 Photoshop 合成人像时，关闭全景，把人像放在净底和前景之间。分层文件核验后另存为 16 位、300 PPI。
+- **本机 Unreal MCP**　可选的只读核对会先确认编辑器进程与工程，再检查关卡和摄影机。无需在全局配置里注册服务。
+
+[实操手册](references/ue59.md) · [静帧任务](templates/ue-still.json) · [分层任务](templates/ue-layers.json)
+
+## 选一种审片方式
 
 一个安装包里有两种方式。新项目第一次启动时，Agent 会先让你选。说「用原版」或「用新版」也可以直接开始。选择只保存在当前版本的审片清单里，续作无需重复确认。
 
@@ -67,7 +77,7 @@ python -B -X utf8 scripts/review_flow.py init ../courtyard-v01 --dialog
 
 两种方式共用同一个技能目录。原版快速可以直接开始，新版严格需另按下方说明配置签发端。
 
-1. 下载并解压 `cos-backplate-lab-v1.2.4.zip`，也可使用仓库的 **Code → Download ZIP**。
+1. 下载并解压 `cos-backplate-lab-v1.2.5.zip`，也可使用仓库的 **Code → Download ZIP**。
 2. 选择同时包含 [SKILL.md](SKILL.md)、`quick`、`scripts`、`assets` 和 `references` 的这一层。目录名应为 `cos-backplate-lab`，保留内部目录结构。
 3. 将整个目录放在以下一个位置。更新时先备份旧目录，避免把两个版本相互覆盖。
 
@@ -113,7 +123,7 @@ python -B -X utf8 scripts/review_flow.py init ../station-v01 --review-mode quick
 |---|---|
 | 建模、布光和 Cycles 渲染 | 推荐 Blender 5.3。将 `blender` 加入 PATH，或在命令中用 `--blender` 指定可执行文件。 |
 | 原寸裁片、选区、EXR 检查和 PSD 组装 | 推荐独立的 64 位 Python 3.12 环境，安装 [requirements.txt](requirements.txt)。 |
-| UE5 同机位复拍 | 可选，推荐 UE 5.8。需准备实际关卡、摄影机、Level Sequence 和保存好的 Movie Render Queue 任务。 |
+| UE5 同机位复拍 | 可选，优先 UE 5.9，兼容已有的 5.8 工程。需准备实际关卡、摄影机、Level Sequence 和保存好的 Movie Render Queue 任务。 |
 | 精雕与材质 | 先查当前工程和本地资产库。可用的优质资产越丰富越好，建议按建筑、道具、植被、材质和环境光分类。缺件时可检索 [PBRMAX](https://www.pbrmax.cn/discover?lan=zh-CN)。 |
 
 使用 Tripo 或混元 3D 制作复杂初形时，需要自己的服务或本地环境以及相应授权。技能包不附带建模软件、模型权重、商业贴图或云端额度。使用个人照片和付费服务前，请先确认授权范围和费用。

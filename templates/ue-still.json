@@ -1,0 +1,21 @@
+{
+  "expected_engine": "5.9",
+  "project_file": "Copy/Set.uproject",
+  "review_manifest": "审片清单.json",
+  "blender_scene": "set.blend",
+  "blender_frame": 1,
+  "detail": "regions",
+  "level": "/Game/Set/LV_Day",
+  "sequence": "/Game/Camera/SQ_Day",
+  "camera_label": "Cine_Day",
+  "size": [
+    3840,
+    2160
+  ],
+  "take": "Still01",
+  "queue": "/Game/Camera/MQ_Stills",
+  "job": "Day",
+  "render": "Auto",
+  "min_samples": 1,
+  "check_static_cut": true
+}

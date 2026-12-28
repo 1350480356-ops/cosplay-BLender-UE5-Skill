@@ -7,6 +7,9 @@ import json
 import re
 import sys
 
+# Unreal can clear __file__ before its asynchronous MRQ callback.
+_SCRIPT_DIR = Path(__file__).resolve().parent
+
 
 def check(v,msg):
     if not v:
@@ -35,7 +38,8 @@ def path_capability(meta, cvars):
     for name in ('r.RayTracing','r.PathTracing','r.SkinCache.CompileShaders'):
         if cvars.get(name)!=1:
             issues.append(name)
-    if cvars.get('r.RayTracing.EnableOnDemand')==1 and cvars.get('r.RayTracing.Enable')!=1:
+    if (cvars.get('r.RayTracing.EnableOnDemand')==1 or
+        ('r.RayTracing.EnableOnDemand' not in cvars and 'r.RayTracing.Enable' in cvars)) and cvars.get('r.RayTracing.Enable')!=1:
         issues.append('runtime_rt_switched_off')
     return dict(ready=not issues,rhi=api,feature_level=sm,adapter=models[-1].strip() if models else None,
                 cvars=cvars,blocked=issues)
@@ -115,8 +119,11 @@ def detect(command):
         except OSError:
             pass
     values={}
-    for k in ('r.RayTracing','r.PathTracing','r.SkinCache.CompileShaders',
-              'r.RayTracing.EnableOnDemand','r.RayTracing.Enable'):
+    keys=['r.RayTracing','r.PathTracing','r.SkinCache.CompileShaders','r.RayTracing.Enable']
+    # The on-demand switch is absent from the tested 5.9 build.
+    if not ue.SystemLibrary.get_engine_version().startswith('5.9.'):
+        keys.append('r.RayTracing.EnableOnDemand')
+    for k in keys:
         try:
             values[k]=int(ue.SystemLibrary.get_console_variable_int_value(k))
         except (AttributeError,RuntimeError,TypeError,ValueError):
@@ -141,7 +148,7 @@ def done(executor,success):
         valid=bool(success) and not any(errors) and bool(images)
         prints={}
         if valid:
-            sys.path.insert(0,str(Path(__file__).resolve().parent))
+            sys.path.insert(0,str(_SCRIPT_DIR))
             import print_density
             try:
                 for image in sorted(staging.glob('*.png')):
@@ -166,20 +173,51 @@ def done(executor,success):
         ue.EditorPythonScripting.set_keep_python_script_alive(False)
 
 
+def check_cut(sequence,label):
+    start=sequence.get_playback_start()
+    check(sequence.get_playback_end()==start+1,'Use a one-frame sequence')
+    sections=[s for t in sequence.get_tracks() if t.get_class().get_name()=='MovieSceneCameraCutTrack'
+              for s in t.get_sections() if s.get_class().get_name()=='MovieSceneCameraCutSection'
+              and s.get_start_frame()<=start<s.get_end_frame()]
+    check(len(sections)==1,'Expected one active camera cut at the still frame')
+    guid=sections[0].get_camera_binding_id().get_editor_property('guid').to_string()
+    cameras=[b for b in sequence.get_bindings() if b.get_id().to_string()==guid]
+    check(len(cameras)==1 and str(cameras[0].get_display_name())==label,
+          'Check camera cut binding and display name against camera_label')
+    check(not cameras[0].get_tracks(),'Use an unanimated camera or verify evaluated camera separately')
+    return dict(start=start,guid=guid,label=label)
+
+
 def model_receipt(spec,cfg):
     # The independently saved UE project is still subject to its own runtime and camera checks.
     sys.dont_write_bytecode=True
-    sys.path.insert(0,str(Path(__file__).resolve().parent))
+    here=_SCRIPT_DIR
+    sys.path.insert(0,str(here))
+    import review_flow
+    check(Path(review_flow.__file__).resolve()==here/'review_flow.py','Unexpected review router. Use a new editor')
+    # Legacy jobs without a manifest keep their independent-review requirement.
+    doc=None
+    mode='strict'
+    if 'review_manifest' in cfg:
+        path=(spec.parent/cfg['review_manifest']).resolve()
+        doc=review_flow.getdoc(path)
+        mode=review_flow.mode_of(doc)
+    check(cfg.get('review_mode',mode)==mode,'Review mode conflicts with the project manifest')
+    scripts=here.parent/'quick'/'scripts' if mode=='quick' else here
+    sys.path.insert(0,str(scripts))
     import detail_gate as gate
+    check(Path(gate.__file__).resolve()==scripts/'detail_gate.py','Wrong gate module. Start a fresh editor')
     check(cfg.get('detail') and cfg.get('blender_scene'),'Set detail and blender_scene for the verified modelling pass')
     shot=(spec.parent/cfg['blender_scene']).resolve()
     check(shot.is_file() and shot.suffix.lower()=='.blend','Missing approved Blender project')
     folder=gate.resolve(spec.parent/cfg['detail'])
+    if doc is not None:
+        review_flow.same_detail(doc,folder)
     receipt=gate.admit(folder,shot,cfg.get('blender_frame'))
     w,h=receipt['camera']['size']
     x,y=cfg['size']
     check(abs(w*y-h*x)<=max(w,h,x,y),'UE film gate and reviewed aspect do not match')
-    return dict(scene_sha256=receipt['scene_sha256'],review_sha256=receipt['review_sha256'],
+    return dict(review_mode=mode,scene_sha256=receipt['scene_sha256'],review_sha256=receipt['review_sha256'],
                 frame=receipt['camera']['frame'],minimum_passed=receipt['minimum_passed'])
 
 
@@ -194,6 +232,13 @@ def run():
     check(spec.is_absolute() and spec.suffix.lower()=='.json','Give -PairJob=absolute_file_path.json')
     cfg=json.loads(spec.read_text(encoding='utf-8-sig'))
     cfg.setdefault('render','Auto')
+    actual_engine=ue.SystemLibrary.get_engine_version()
+    expected=cfg.get('expected_engine')
+    if expected:
+        check(re.fullmatch(r'5[.]\d+(?:[.]\d+)?',expected) and (actual_engine.startswith(expected+'.') or actual_engine.split('-')[0]==expected),'Engine mismatch '+actual_engine)
+    if 'project_file' in cfg:
+        actual=Path(ue.Paths.convert_relative_path_to_full(ue.Paths.get_project_file_path())).resolve()
+        check(actual==(spec.parent/cfg['project_file']).resolve(),'Unexpected project')
     approval=model_receipt(spec,cfg)
     log('DETAIL',json.dumps(approval,ensure_ascii=False))
     take=cfg['take']
@@ -235,6 +280,7 @@ def run():
     proof=dict(schema='cos-ue-device-1',requested=cfg['render'],selected=mode,
                job=chosen,take=take,capability=capabilities,original=modes[chosen],
                switched=modes[chosen]!=mode,detail=approval)
+    proof.update(engine=actual_engine,level=cfg['level'],sequence=cfg['sequence'],queue=cfg['queue'])
     log('DEVICE',json.dumps(proof,ensure_ascii=False))
     find=config.find_setting_by_class
     check(find(ue.MoviePipelineImageSequenceOutput_EXR),'Save EXR output in the MRQ preset')
@@ -246,6 +292,13 @@ def run():
     sample=get(settings,'spatial_sample_count')
     temp=get(settings,'temporal_sample_count')
     check(sample>=1 and temp>=1 and sample*temp>=cfg.get('min_samples',1),'Check saved sample count')
+    proof.update(size=[r.x,r.y],samples=[int(sample),int(temp)])
+    check(not cfg.get('check_static_cut') or cfg.get('camera_label'),'Set camera_label for the static cut check')
+    if 'camera_label' in cfg:
+        import camera_ue
+        proof['static_camera']=camera_ue.read(cfg)
+        if cfg.get('check_static_cut',False):
+            proof['cut']=check_cut(ue.load_asset(cfg['sequence']),cfg['camera_label'])
     folder=Path(ue.Paths.convert_relative_path_to_full(ue.Paths.project_saved_dir()))/'MovieRenders'/'COSStills'/take
     folder.mkdir(exist_ok=False,parents=True)
     staging=folder/'.mrq'

@@ -10,7 +10,7 @@ from zipfile import ZipFile, ZipInfo, ZIP_DEFLATED
 
 ROOT = Path(__file__).resolve().parents[1]
 NAME = 'cos-backplate-lab'
-VERSION = '1.2.4'
+VERSION = '1.2.5'
 LIST = ROOT / 'tools' / 'release-files.txt'
 REPO_ONLY = {'.gitignore', '.gitattributes', 'tools/bundle.py', 'tools/release-files.txt'}
 DOC_ART = 'docs/capabilities-zh.png'
@@ -57,6 +57,16 @@ def approved_files():
                       'scripts/review_identity.py',
                       'references/auto-review.md',
                       'references/visual-mandate.md',
+                      'references/ue59.md',
+                      'scripts/ue_engine.py',
+                      'scripts/ue_mcp_check.py',
+                      'scripts/ue_graph_psd.py',
+                      'scripts/ue_psd_check.py',
+                      'scripts/ue_compare.py',
+                      'templates/ue-still.json',
+                      'templates/ue-layers.json',
+                      'tests/ue_versions.py',
+                      'tests/ue_outputs.py',
                       'tests/codex_review.py',
                       'tests/review_packets.py',
                       'supervisor/Bridge.cs',

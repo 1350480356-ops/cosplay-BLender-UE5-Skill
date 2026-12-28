@@ -7,8 +7,8 @@ import sys
 import tempfile
 
 ROOT = Path(__file__).resolve().parents[1]
-CORE = ("review_choice", "quick/grid_layout", "quick/regions", "quick/frame", "grid_layout", "smoke", "delivery", "devices", "light_response", "studio", "regions", "print_output", "blind_review", "assembly", "cloth_report", "codex_review")
-IMAGE = ("quick/final_zoom", "final_zoom","blind_flow","review_packets")
+CORE = ("ue_versions", "review_choice", "quick/grid_layout", "quick/regions", "quick/frame", "grid_layout", "smoke", "delivery", "devices", "light_response", "studio", "regions", "print_output", "blind_review", "assembly", "cloth_report", "codex_review")
+IMAGE = ("ue_outputs", "quick/final_zoom", "final_zoom","blind_flow","review_packets")
 MODULES = ("numpy", "cv2", "OpenEXR", "PyOpenColorIO", "PIL.Image", "psd_tools")
 
 

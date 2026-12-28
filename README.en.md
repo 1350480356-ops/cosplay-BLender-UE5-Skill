@@ -1,6 +1,6 @@
 # COS Backplate Lab
 
-**[Download v1.2.4](https://github.com/1350480356-ops/cosplay-BLender-UE5-Skill/releases/download/v1.2.4/cos-backplate-lab-v1.2.4.zip)** · [Release notes](https://github.com/1350480356-ops/cosplay-BLender-UE5-Skill/releases/tag/v1.2.4) · [Previous version](https://github.com/1350480356-ops/cosplay-BLender-UE5-Skill/releases/tag/v1.2.3)
+**[Download v1.2.5](https://github.com/1350480356-ops/cosplay-BLender-UE5-Skill/releases/download/v1.2.5/cos-backplate-lab-v1.2.5.zip)** · [Release notes](https://github.com/1350480356-ops/cosplay-BLender-UE5-Skill/releases/tag/v1.2.5) · [Previous version](https://github.com/1350480356-ops/cosplay-BLender-UE5-Skill/releases/tag/v1.2.4)
 
 [简体中文](README.md) · [Setup](#setup) · [Example](#example) · [Print output](#print-output) · [Changes](CHANGELOG.md)
 
@@ -8,9 +8,15 @@
 
 The workflow covers camera matching, scene assembly, material wear, Cycles lighting, optional UE5 retakes, and an offline review page. Most of the field guides and the review interface are in Simplified Chinese.
 
+## UE 5.9 stills
+
+Blender-only projects can skip Unreal. For a UE reshoot, prefer 5.9 for new work. Keep existing 5.8 projects intact and test upgrades on separate copies. Match the shot, pass and exposure before comparing the full frame and each region. Use 5.9 when the results are comparable.
+
+On Windows, the optional [UE workflow](references/ue59.md) includes [editor discovery](scripts/ue_engine.py), [matched stills](templates/ue-still.json), a local read-only [Unreal MCP check](scripts/ue_mcp_check.py), and a [Movie Render Graph preset builder](templates/ue-layers.json). Check the native 16-bit PSD layers and alpha, then save a separate 300 PPI copy. For a portrait, hide Beauty and place the subject above Clean and below Foreground. Keep the EXR masters and check the look separately.
+
 ## Choose how to review a project
 
-Version 1.2.4 ships both options in **one ZIP**. The agent asks once when starting a new project edition. You can also specify the mode in your request.
+Version 1.2.5 ships both options in **one ZIP**. The agent asks once when starting a new project edition. You can also specify the mode in your request.
 
 | Mode | When to use it | Review process |
 |---|---|---|
@@ -65,7 +71,7 @@ Before formal rendering, every region, item and part needs a valid signed review
 2. Put the complete folder under `.agents/skills/` in one project, or under `$CODEX_HOME/skills/` for your user. The final path should end in `cos-backplate-lab/SKILL.md`. Keep the two HTML templates in `assets/`.
 3. Open the project in Codex and select `$cos-backplate-lab`. If needed, reopen Codex after checking the directory structure.
 
-Use Blender 5.3 for the primary workflow. UE 5.8 is optional and requires a real level, a camera, a Level Sequence and a saved Movie Render Queue job. The package contains no proprietary assets, cloud credits, 3D generators or modeling applications. Start with local assets. If needed, find licensed material through [PBRMAX](https://www.pbrmax.cn/discover?lan=zh-CN) or another provider. Tripo and Hunyuan 3D are optional external services.
+Use Blender 5.3 for the primary workflow. Optional UE work prefers 5.9, supports existing 5.8 projects and requires a real level, a camera, a Level Sequence and a saved Movie Render Queue job. The package contains no proprietary assets, cloud credits, 3D generators or modeling applications. Start with local assets. If needed, find licensed material through [PBRMAX](https://www.pbrmax.cn/discover?lan=zh-CN) or another provider. Tripo and Hunyuan 3D are optional external services.
 
 ### Try the tools offline
 

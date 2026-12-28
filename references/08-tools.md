@@ -262,6 +262,8 @@ $spec = (Resolve-Path -LiteralPath "$job\surface-target.json").Path
 & $ed $project $map -unattended -NoP4 -NoSound -NoSplash -NoLiveCoding -NullRHI "-ExecutePythonScript=$worker" "-MeshJob=$spec" "-MeshSource=$run\hits-a.json" "-MeshOutput=$run\hits-b.json"
 ~~~
 
+**新任务先看 [UE 5.9 复拍与分层](ue59.md)。** 使用带项目清单、引擎版本与相机绑定的 [新任务模板](../templates/ue-still.json)。下列基础模板供原有经典队列参考，缺少审片清单的任务沿用严格校验。
+
 [渲染任务](../scripts/render_mrq_job.py) 操作已保存的经典队列。按[任务模板](../templates/paired-job.json)填写 queue、job、level、sequence、render、take、size 和 min_samples。资源引用使用 /Game/ 下的已有包名，job 为队列里唯一的任务名，render 默认用 Auto。job 选已保存的标准单通道任务。自动模式在本次副本里切换 Path Tracer 或 Deferred。若有同一队列中的专用 Deferred 备用任务，可填入 deferred_job，否则留空。任务要符合本次地图、序列、尺寸和采样要求。手动指定 PathTracer 或 Deferred 时 job 须指向相应任务。take 用字母或数字开头，后续允许字母、数字和下划线，合计至多 47 个字符。必须保存 EXR 输出、明确的抗锯齿设置以及符合下限的空间与时间采样。不同渲染方式按真实能力选择并注明。
 
 ~~~powershell

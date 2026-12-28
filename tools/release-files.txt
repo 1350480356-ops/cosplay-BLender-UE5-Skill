@@ -100,6 +100,7 @@ references/blind-review.md
 references/quick-review.md
 references/review-modes.md
 references/reviewer-brief.md
+references/ue59.md
 references/visual-mandate.md
 requirements.txt
 scripts/assembly_build.py
@@ -153,6 +154,11 @@ scripts/review_page.py
 scripts/review_picker.py
 scripts/shot_plan.py
 scripts/shot_read.py
+scripts/ue_compare.py
+scripts/ue_engine.py
+scripts/ue_graph_psd.py
+scripts/ue_mcp_check.py
+scripts/ue_psd_check.py
 scripts/verify_dual.py
 supervisor/Bridge.cs
 supervisor/Setup.ps1
@@ -173,6 +179,8 @@ templates/paired-ue.json
 templates/review.json
 templates/surface-src.json
 templates/surface-target.json
+templates/ue-layers.json
+templates/ue-still.json
 tests/assembly.py
 tests/assembly_blender.py
 tests/blind_flow.py
@@ -192,6 +200,8 @@ tests/review_packets.py
 tests/smoke.py
 tests/studio.py
 tests/trial_support.py
+tests/ue_outputs.py
+tests/ue_versions.py
 tools/bundle.py
 tools/check.py
 tools/release-files.txt
